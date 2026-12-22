@@ -17,31 +17,31 @@ interface ContractPV {
         fun OnDetach()
     }
     interface PlayerPresenter{
-        fun OnAtttach(view: PlayerView, views:android.view.View)
+        suspend fun OnAtttach(view: PlayerView, views:android.view.View)
         fun OnDetach()
-        fun AddPlayer(item:PlayerItem)
+        suspend fun AddPlayer(item:PlayerItem)
     }
     interface FacturePresenter{
 
-        fun OnAtttach(view: FactureView, views:android.view.View)
+        suspend fun OnAtttach(view: FactureView, views:android.view.View)
 
-        fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding)
+        suspend fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding)
 
-        fun AddNewFacture(viewd: DialogFactureBinding)
+        suspend fun AddNewFacture(viewd: DialogFactureBinding)
 
         fun ClearPlayersList()
 
-        fun FinishTime(item:FactureItem)
+        suspend fun FinishTime(item:FactureItem)
 
-        fun StartPauseFacture(item: FactureItem)
+        suspend fun StartPauseFacture(item: FactureItem)
 
-        fun ReplayPausedFacture(item: FactureItem)
+        suspend fun ReplayPausedFacture(item: FactureItem)
 
         fun OnDetach()
 
-        fun GetPlayerName():List<String>
+        suspend fun GetPlayerName():List<String>
 
-        fun GetOperatorsName() :List<String>
+        suspend fun GetOperatorsName() :List<String>
 
         fun GetOperatorColor(operator: String) :Int
 
@@ -49,23 +49,23 @@ interface ContractPV {
 
         fun BetweenTimeCalculator(startTime: String, endTime: String):Double
 
-        fun CostCalculatorByOperator(Operator: String, CountPlayer: Int) :Long
+        suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int) :Long
 
     }
     interface HomePresenter{
-        fun OnAttach(view: HomeView, views:android.view.View)
+        suspend fun OnAttach(view: HomeView, views:android.view.View)
         fun GetChart()
         fun OnDetach()
     }
     interface ManageOperatorPresenter{
-        fun OnAttach(view: ManageOperatorView, views: android.view.View)
-        fun AddOperatorBoardGame(operator: String, price: Int)
-        fun AddOperatorConsol(operator: String, price: List<Int>)
+        suspend fun OnAttach(view: ManageOperatorView, views: android.view.View)
+        suspend fun AddOperatorBoardGame(operator: String, price: Int)
+        suspend fun AddOperatorConsol(operator: String, price: List<Int>)
         fun OnDetach()
     }
     interface PayModelPresenter {
-        fun OnAttach(view: ContractPV.PayModelView, views: android.view.View, itemId: Int)
-        fun PayFacture(itemId: Int, Status: String)
+        suspend fun OnAttach(view: ContractPV.PayModelView, views: android.view.View, itemId: Int)
+        suspend fun PayFacture(itemId: Int, Status: String)
         fun extractPlayerNames(raw: String?, count: Int): List<String>
         fun OnDetach()
     }

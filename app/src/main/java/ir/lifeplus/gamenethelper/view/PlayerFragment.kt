@@ -21,6 +21,7 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.graphics.drawable.toDrawable
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ir.lifeplus.gamenethelper.ContractPV
@@ -29,6 +30,7 @@ import ir.lifeplus.gamenethelper.databinding.DialogPlayerBinding
 import ir.lifeplus.gamenethelper.databinding.FragmentPlayerBinding
 import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.presenter.PlayerPresenter
+import kotlinx.coroutines.launch
 
 
 class PlayerFragment : Fragment() , ContractPV.PlayerView{
@@ -44,7 +46,9 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        presenter.OnAtttach(this, view)
+        viewLifecycleOwner.lifecycleScope.launch {
+            presenter.OnAtttach(this@PlayerFragment, view)
+        }
 
         binding.fab.setOnClickListener {
             val alert = AlertDialog.Builder(context).create()
@@ -59,15 +63,17 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
                 val inviter = dialogs.edtInviter.editText?.text.toString().trim()
 
                 if(name.isEmpty() || number.isEmpty()) {
-                    Toast.makeText(context, "لطفاً فیلدهای ضروری را پر کنید!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, getString(R.string.error_fill_required_fields), Toast.LENGTH_SHORT).show()
                 }else{
                     val ActionPlayer = PlayerItem(
                         Name = name,
                         Phone = number.toLong(),
                         Username = number,
                         Inviter = inviter)
-                    presenter.AddPlayer(ActionPlayer)
-                    alert.dismiss()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        presenter.AddPlayer(ActionPlayer)
+                        alert.dismiss()
+                    }
                 }
             }
         }
@@ -90,5 +96,13 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
 
         binding.RcyclerPlayer.adapter = adapterPlayer
         binding.RcyclerPlayer.layoutManager = GridLayoutManager(requireView().context, 3, RecyclerView.VERTICAL,false)
+    }
+
+    //Detaching and disconnecting from the presenter
+    override fun onDetach() {
+        super.onDetach()
+
+        if (::presenter.isInitialized) presenter.OnDetach()
+
     }
 }

@@ -30,11 +30,11 @@ abstract class database :RoomDatabase(){
                 if(instance==null){
                     instance= Room.databaseBuilder(context.applicationContext,
                         database::class.java,"DB")
-                        .allowMainThreadQueries()
                         .fallbackToDestructiveMigration(false)
                         .build()
+                    databasee = instance
                     }
-                return instance
+                return instance!!
 
             }
 

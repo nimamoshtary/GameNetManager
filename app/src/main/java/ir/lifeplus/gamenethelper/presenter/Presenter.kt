@@ -6,10 +6,12 @@ import android.graphics.Color
 import android.os.Build
 import android.view.View
 import android.widget.Toast
+import androidx.room.withTransaction
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
 import com.github.mikephil.charting.data.PieEntry
 import ir.lifeplus.gamenethelper.ContractPV
+import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.DialogFactureBinding
 import ir.lifeplus.gamenethelper.model.Converters
 import ir.lifeplus.gamenethelper.model.FactureDao
@@ -65,27 +67,38 @@ class HomePresenter :ContractPV.HomePresenter{
 
     //Attach home fragment, store view context, arrange and calculate daily statistics, and send them to the view for display
     @SuppressLint("NewApi")
-    override fun OnAttach(view: ContractPV.HomeView, views: View) {
+    override suspend fun OnAttach(view: ContractPV.HomeView, views: View) {
 
         View = view
         Views = views
 
-        tableStatic = database.getdb(Views!!.context).StatisticDao
-        tableOperator = database.getdb(Views!!.context).OperatorDao
-        tableFacture = database.getdb(Views!!.context).FactureDao
+        val db = database.getdb(Views!!.context)
+        tableStatic = db.StatisticDao
+        tableOperator = db.OperatorDao
+        tableFacture = db.FactureDao
 
         val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
 
         //Check if it is Saturday or not
         val todayIsSaturday = LocalDate.now().dayOfWeek == DayOfWeek.SATURDAY
 
-        //If it is Saturday or 7 days have passed since the last operator statistics reset, all operator statistics will be reset
-        tableOperator!!.getAllOperator().forEach { operator ->
+        //اپراتورها و فاکتورها در یک تراکنش اتمیک ریست می‌شوند تا وسط کار دیتای نیمه‌کاره نماند
+        db.withTransaction {
 
-            var updatedOperator = operator
-            if ( todayIsSaturday ) {
+            //If it is Saturday or 7 days have passed since the last operator statistics reset, all operator statistics will be reset
+            //پاکسازی فاکتورها فقط یک بار و بعد از حلقه انجام می‌شود (قبلاً داخل حلقه و به تعداد اپراتورهای مستعد ریست تکرار می‌شد)
+            var needsFactureReset = false
+            tableOperator!!.getAllOperator().forEach { operator ->
 
-                if ( LocalDate.parse( operator.lastcleanup ) != LocalDate.now() ) {
+                //lastcleanup از نوع String? است؛ اگر خالی یا خراب باشد به‌جای کرش، از امروز شروع می‌شود
+                val lastCleanup = try {
+                    operator.lastcleanup?.let { LocalDate.parse(it) }
+                } catch (e: Exception) {
+                    null
+                }
+
+                var updatedOperator = operator
+                if ( lastCleanup == null ) {
 
                     updatedOperator = operator.copy(
                         CountPlayer = 0,
@@ -93,29 +106,48 @@ class HomePresenter :ContractPV.HomePresenter{
                         lastcleanup = LocalDate.now().toString()
                     )
 
-                    tableFacture!!.reset()
+                    needsFactureReset = true
+
+                } else if ( todayIsSaturday ) {
+
+                    if ( lastCleanup != LocalDate.now() ) {
+
+                        updatedOperator = operator.copy(
+                            CountPlayer = 0,
+                            TimePlayed = 0,
+                            lastcleanup = LocalDate.now().toString()
+                        )
+
+                        needsFactureReset = true
+
+                    }
+
+                } else {
+
+                    val daySinceReset = ChronoUnit.DAYS.between(lastCleanup, LocalDate.now())
+                    if ( daySinceReset >= 7 ) {
+
+                        val newResetData = lastCleanup.plusDays(7)
+                        updatedOperator = operator.copy(
+                            CountPlayer = 0,
+                            TimePlayed = 0,
+                            lastcleanup = newResetData.toString()
+                        )
+
+                        needsFactureReset = true
+
+                    }
 
                 }
 
-            } else {
-
-                val daySinceReset = ChronoUnit.DAYS.between(LocalDate.parse(operator.lastcleanup),LocalDate.now())
-                if ( daySinceReset >= 7 ) {
-
-                    val newResetData = LocalDate.parse(operator.lastcleanup).plusDays(7)
-                    updatedOperator = operator.copy(
-                        CountPlayer = 0,
-                        TimePlayed = 0,
-                        lastcleanup = newResetData.toString()
-                    )
-
-                    tableFacture!!.reset()
-
-                }
+                tableOperator!!.insert(updatedOperator)
 
             }
 
-            tableOperator!!.insert(updatedOperator)
+            //حذف همهٔ فاکتورها: فقط یک بار در هر چرخهٔ هفتگی، حتی اگر چند اپراتور هم‌زمان مستعد ریست باشند
+            if ( needsFactureReset ) {
+                tableFacture!!.reset()
+            }
 
         }
 
@@ -206,7 +238,7 @@ class PlayerPresenter : ContractPV.PlayerPresenter {
     var tablePlayer :PlayerDao ?=null
 
     //Attach Player Fragment, store view context, get data and send them to the view for display
-    override fun OnAtttach(view: ContractPV.PlayerView, views: View) {
+    override suspend fun OnAtttach(view: ContractPV.PlayerView, views: View) {
 
         View = view
         Views = views
@@ -216,7 +248,7 @@ class PlayerPresenter : ContractPV.PlayerPresenter {
     }
 
     //Insert or Update the received player information to the player table
-    override fun AddPlayer(item :PlayerItem) {
+    override suspend fun AddPlayer(item :PlayerItem) {
 
         tablePlayer!!.insert(item)
         View!!.Run(tablePlayer!!.getAllPlayer())
@@ -248,17 +280,32 @@ class FacturePresenter : ContractPV.FacturePresenter {
     private val playerNameList = mutableListOf<String>()
     private val playersList = arrayListOf<PlayerItem>()
 
+    //رنگ اپراتورها یک‌بار هنگام attach از دیتابیس خوانده می‌شود تا در هر bind آیتم به DB مراجعه نشود
+    private var operatorColors: Map<String, Int> = emptyMap()
+
+    private fun colorForModel(model: String?): Int = when (model) {
+
+        "بردگیم" -> Color.parseColor("#D97614")
+        "کنسول" -> Color.parseColor("#135492")
+        else -> Color.WHITE
+
+    }
+
     //Attach Facture Fragment, store view context, get data and send them to the view for display
     @SuppressLint("SimpleDateFormat")
-    override fun OnAtttach(view: ContractPV.FactureView, views: View) {
+    override suspend fun OnAtttach(view: ContractPV.FactureView, views: View) {
 
         View = view
         Views = views
 
-        tableFacture = database.getdb(views.context).FactureDao
-        tablePlayer = database.getdb(views.context).PlayerDao
-        tableOperator = database.getdb(views.context).OperatorDao
-        tableStatic = database.getdb(views.context).StatisticDao
+        val db = database.getdb(views.context)
+        tableFacture = db.FactureDao
+        tablePlayer = db.PlayerDao
+        tableOperator = db.OperatorDao
+        tableStatic = db.StatisticDao
+
+        operatorColors = tableOperator!!.getAllOperator()
+            .associate { it.Operator to colorForModel(it.Model) }
 
         val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date()).toString()
 
@@ -267,9 +314,13 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Add the customer of the latest factor to the temporary list and Change the customer’s status to online and add to their attendance count and display this customer to view
-    override fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding) {
+    override suspend fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding) {
 
         val playerItem = tablePlayer!!.getPlayerByName(playerName)
+        if (playerItem == null) {
+            Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_player_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
         val updated = playerItem.copy(
 
             NumberOfAttendances = playerItem.NumberOfAttendances + 1,
@@ -287,7 +338,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
     //Get the dialog view, extract the entered information from the dialog widgets, and build the factor based on this information
     @SuppressLint("SimpleDateFormat")
-    override fun AddNewFacture(viewd: DialogFactureBinding) {
+    override suspend fun AddNewFacture(viewd: DialogFactureBinding) {
         //Note: Getting the list of information from the view instead of taking the view itself is better.
 
         val StartTime = viewd.edtStartTime.editText!!.text.toString()
@@ -296,6 +347,10 @@ class FacturePresenter : ContractPV.FacturePresenter {
         val GamesName = viewd.edtGames.editText?.text.toString()
         val Operator = viewd.ACOperator.editText!!.text.toString()
         val OperatorItem = tableOperator!!.getOperatorByName(Operator)
+        if (OperatorItem == null) {
+            Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_operator_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
         //Convert the formatted string to an array list
         val Players = Converters().fromList(playerNameList.toList())
         //Convert the entered paused minutes from the view `edtPausedTime` to hours in the Double data type, if it is not empty or null (only with two decimal places)
@@ -367,7 +422,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
     //Apply the current time as the factor’s end time, change the factor’s status, and calculate the played time and the customer’s cost
     @TargetApi(Build.VERSION_CODES.N)
-    override fun FinishTime(item: FactureItem) {
+    override suspend fun FinishTime(item: FactureItem) {
 
         val SDF = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
@@ -381,7 +436,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
             //Note: ریپازیتوری راه بندار و این رو از ریپازیتوری بگیر
             //Note: بعد از قابلیت حذف مشتری، اینجا چک کن که دیتای این اسم وجود داره یا حذف شده
-            val PlayerData = tablePlayer!!.getPlayerByName(Item)
+            val PlayerData = tablePlayer!!.getPlayerByName(Item) ?: return@forEach
 
             val NewPlayedTime = PlayerData.PlayedTimeH.toDouble() + TotalPlayedTime
             val updated = PlayerData.copy(
@@ -402,7 +457,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Record the stop time of the facture
-    override fun StartPauseFacture(item: FactureItem) {
+    override suspend fun StartPauseFacture(item: FactureItem) {
 
         val updated = item.copy(
             PausedTime = System.currentTimeMillis().toString()
@@ -412,7 +467,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Resume the factor’s time and subtract the stopped duration from the played hours
-    override fun ReplayPausedFacture(item: FactureItem) {
+    override suspend fun ReplayPausedFacture(item: FactureItem) {
 
         //Calculate the time between now and when the facture was paused (in milliseconds)
         val Between = System.currentTimeMillis() - item.PausedTime!!.toLong()
@@ -452,9 +507,9 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Calculate the cost of the factor based on the operator type
-    override fun CostCalculatorByOperator(Operator: String, CountPlayer: Int): Long {
+    override suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int): Long {
 
-        val OperatorItem = tableOperator!!.getOperatorByName(Operator)
+        val OperatorItem = tableOperator!!.getOperatorByName(Operator) ?: return 1
         when(OperatorItem.Model) {
 
             "بردگیم" -> { return OperatorItem.CostByCountPlayer!!.toLong() * CountPlayer }
@@ -485,31 +540,23 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Get the list of all customer names
-    override fun GetPlayerName():List<String> {
+    override suspend fun GetPlayerName():List<String> {
 
         return tablePlayer!!.getTitlePlayer()
 
     }
 
     //Get the list of all operator names
-    override fun GetOperatorsName() :List<String> {
+    override suspend fun GetOperatorsName() :List<String> {
 
         return Repository(tableOperator!!).getXSortByX("operator",null).map { it.toString() }
 
     }
 
-    //Return the specific color of the operator whose name has been entered
+    //Return the specific color of the operator whose name has been entered (از نقشهٔ از قبل خوانده‌شده؛ بدون کوئری در هنگام bind)
     override fun GetOperatorColor(operator: String) : Int {
 
-        when(tableOperator!!.getOperatorByName(operator).Model) {
-
-            "بردگیم" -> { return Color.parseColor("#D97614") }
-
-            "کنسول" -> { return Color.parseColor("#135492") }
-
-            else -> return Color.WHITE
-
-        }
+        return operatorColors[operator] ?: Color.WHITE
 
     }
 
@@ -523,7 +570,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         } else {
 
-            Toast.makeText( Views!!.context, "فاکتور پرداخت شده است", Toast.LENGTH_SHORT ).show()
+            Toast.makeText( Views!!.context, Views!!.context.getString(R.string.error_facture_already_paid), Toast.LENGTH_SHORT ).show()
 
         }
 
@@ -540,7 +587,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
     var tableOperator :OperatorDao ?=null
 
     //Attach OperatorManager BottemSheet, store view context, get data and send them to the view for display
-    override fun OnAttach(view: ContractPV.ManageOperatorView, views: View) {
+    override suspend fun OnAttach(view: ContractPV.ManageOperatorView, views: View) {
 
         View = view
         Views = views
@@ -552,7 +599,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
     //Retrieve the operator information from the board‑game type and store it. The last cleanup date of this operator is the same as the others
     @SuppressLint("NewApi")
-    override fun AddOperatorBoardGame(operator: String, price: Int) {
+    override suspend fun AddOperatorBoardGame(operator: String, price: Int) {
 
         val LastCleanup = if(tableOperator!!.getAllOperator().size >= 1) tableOperator!!.getAllOperator().last().lastcleanup else LocalDate.now().toString()
 
@@ -569,7 +616,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
     //Retrieve the operator information from the consol type and store it. The last cleanup date of this operator is the same as the others
     @SuppressLint("NewApi")
-    override fun AddOperatorConsol(operator: String, price: List<Int>) {
+    override suspend fun AddOperatorConsol(operator: String, price: List<Int>) {
 
         val LastCleanup = if(tableOperator!!.getAllOperator().size >= 1) tableOperator!!.getAllOperator().last().lastcleanup else LocalDate.now().toString()
 
@@ -613,7 +660,7 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
     var PayingOperator :OperatorItem?=null
 
     //Attach PayModel BottemSheet, store view context, get data and send them to the view for display
-    override fun OnAttach(view: ContractPV.PayModelView, views: View, itemId: Int) {
+    override suspend fun OnAttach(view: ContractPV.PayModelView, views: View, itemId: Int) {
 
         View = view
         Views = views
@@ -626,7 +673,15 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
         }
 
         PayingFacture = tableFacture!!.getFactureById(itemId)
+        if (PayingFacture == null) {
+            Toast.makeText(views.context, views.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
         PayingOperator = tableOperator!!.getOperatorByName(PayingFacture!!.Operator)
+        if (PayingOperator == null) {
+            Toast.makeText(views.context, views.context.getString(R.string.error_facture_operator_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
 
         View!!.Run( PayingFacture!!.copy( Status = true) )
 
@@ -634,7 +689,7 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
     //Change the Facture status to paid. Update the data of the related operator. Update the data of the customers of this invoice. Record the statistics obtained from this Facture in the statistics table
     @TargetApi(Build.VERSION_CODES.N)
-    override fun PayFacture(itemId: Int, Status: String) {
+    override suspend fun PayFacture(itemId: Int, Status: String) {
         //Note: اگر آمار و فرایند حسابداری به حالت پرداخت(نقدی-اعتباری) نیاز داشت، از Status استفاده کن
 
         val Date = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())

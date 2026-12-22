@@ -5,7 +5,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 //Convert the string of column names into an SQLite query using SimpleSQLiteQuery to retrieve the entered column data, ordered DESC by the second entered column.
 class Repository(private val dao: OperatorDao) {
 
-    fun getXSortByX(column:String,orderBy:String?):List<Any> {
+    suspend fun getXSortByX(column:String,orderBy:String?):List<Any> {
 
         val query = if( orderBy.isNullOrEmpty() ){
 

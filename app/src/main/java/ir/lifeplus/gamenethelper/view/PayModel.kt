@@ -5,12 +5,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.annotation.RequiresApi
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.BottomsheetPaymodelBinding
 import ir.lifeplus.gamenethelper.model.FactureItem
 import ir.lifeplus.gamenethelper.presenter.PayModelPresenter
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -42,7 +44,9 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
         val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
         binding.txtDate.text = SDF
 
-        presenter.OnAttach(this, view, arguments?.getInt(ARG_ID)!!)
+        viewLifecycleOwner.lifecycleScope.launch {
+            presenter.OnAttach(this@PayModel, view, arguments?.getInt(ARG_ID)!!)
+        }
 
         var Status = "money"
         binding.RadioGroup.check(R.id.rb_PayMoney)
@@ -52,7 +56,7 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
                     binding.apply {
                         rbPayMoney.alpha = 0.7F
                         rbPayElectronic.alpha = 1F
-                        btnCheckPay.text = "تایید پرداخت نقدی"
+                        btnCheckPay.text = getString(R.string.pay_confirm_cash)
                         Status = "money"
                     }
                 }
@@ -60,7 +64,7 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
                     binding.apply {
                         rbPayMoney.alpha = 1F
                         rbPayElectronic.alpha = 0.7F
-                        btnCheckPay.text = "تایید پرداخت اعتباری"
+                        btnCheckPay.text = getString(R.string.pay_confirm_credit)
                         Status = "Electronic"
                     }
                 }
@@ -68,8 +72,11 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
         }
 
         binding.btnCheckPay.setOnClickListener {
-            presenter.PayFacture( arguments?.getInt(ARG_ID)!! ,Status )
-            dismiss()
+            viewLifecycleOwner.lifecycleScope.launch {
+                presenter.PayFacture( arguments?.getInt(ARG_ID)!! ,Status )
+
+                dismiss()
+            }
         }
 
         binding.exit.setOnClickListener {

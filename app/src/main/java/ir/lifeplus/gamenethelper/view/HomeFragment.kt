@@ -6,11 +6,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
 import com.github.mikephil.charting.data.PieData
 import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.databinding.FragmentHomeBinding
 import ir.lifeplus.gamenethelper.model.StatisticItem
 import ir.lifeplus.gamenethelper.presenter.HomePresenter
+import kotlinx.coroutines.launch
 
 //Fragment connected to the fragment_home.xml layout
 class HomeFragment : Fragment() , ContractPV.HomeView {
@@ -30,8 +32,10 @@ class HomeFragment : Fragment() , ContractPV.HomeView {
         super.onViewCreated(view, savedInstanceState)
 
         presenter = HomePresenter()
-        //Attach the presenter in order to start the process of displaying the contents of this fragment in the view
-        presenter.OnAttach(this, view)
+        //Attach the presenter in order to start the process of displaying the contents of this activity in the view
+        viewLifecycleOwner.lifecycleScope.launch {
+            presenter.OnAttach(this@HomeFragment, view)
+        }
 
         //Show the ManageOperator BottomSheet
         binding.btnManageoperator.setOnClickListener {

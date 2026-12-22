@@ -37,6 +37,8 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import androidx.constraintlayout.widget.ConstraintLayout
 import kotlin.math.hypot
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.core.graphics.toColorInt
 import ir.lifeplus.gamenethelper.databinding.ItemFactureBinding
 
@@ -60,29 +62,36 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
         presenter = FacturePresenter()
         //Attach the presenter in order to start the process of displaying the contents of this fragment in the view
-        presenter.OnAtttach(this, view)
+        viewLifecycleOwner.lifecycleScope.launch {
+            presenter.OnAtttach(this@FactureFragment, view)
+        }
 
         val SDF = SimpleDateFormat( "HH:mm", Locale("en", "IR") ).format( Date() )
 
         //Show DialogFacture...
         binding.fabAddFacture.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch {
 
-            val dialogs = DialogFactureBinding.inflate(layoutInflater)
-            val alert = AlertDialog.Builder(context).create().apply {
-                setView(dialogs.root)
-                setCancelable(true)
-                show()
-            }
+                //اول داده‌ها از دیتابیس خوانده می‌شوند، بعد دیالوگ نمایش داده می‌شود
+                val playerNames = presenter.GetPlayerName()
+                val operatorNames = presenter.GetOperatorsName()
 
-            val adapterACNp = ArrayAdapter(
-                dialogs.root.context,
-                R.layout.item_nameplayer,
-                presenter.GetPlayerName())
-            val adapterACOn = ArrayAdapter(
-                dialogs.root.context,
-                R.layout.item_nameplayer,
-                presenter.GetOperatorsName()
-            )
+                val dialogs = DialogFactureBinding.inflate(layoutInflater)
+                val alert = AlertDialog.Builder(context).create().apply {
+                    setView(dialogs.root)
+                    setCancelable(true)
+                    show()
+                }
+
+                val adapterACNp = ArrayAdapter(
+                    dialogs.root.context,
+                    R.layout.item_nameplayer,
+                    playerNames)
+                val adapterACOn = ArrayAdapter(
+                    dialogs.root.context,
+                    R.layout.item_nameplayer,
+                    operatorNames
+                )
 
             dialogs.apply {
 
@@ -94,11 +103,10 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
                 //When an item from the 'NamePlayerList' is clicked, that player or customer are added to the facture’s customer list
                 (ACPlayer.editText as AutoCompleteTextView).setOnItemClickListener { _, _, position, _ ->
 
-            val sdf = SimpleDateFormat( "HH:mm", Locale("en", "IR") ).format( Date() )
-            dialogs.edtStartTime.editText!!.setText( sdf.toString() )
-            dialogs.RGPlayerStatus.check(R.id.RB_AnyPlayer)
                     val name = adapterACNp.getItem(position) ?: return@setOnItemClickListener
-                    presenter.AddPlayerToList(name, dialogs)
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        presenter.AddPlayerToList(name, dialogs)
+                    }
 
                 }
 
@@ -148,15 +156,19 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
                     if(dialogs.edtStartTime.editText!!.text.isNotEmpty() && dialogs.ACOperator.editText!!.text.isNotEmpty() ) {
 
-                        presenter.AddNewFacture(dialogs)
+                        viewLifecycleOwner.lifecycleScope.launch {
 
-                        alert.dismiss()
+                            presenter.AddNewFacture(dialogs)
 
-                        Toast.makeText(view.context, "فاکتور با موفقیت ساخته شد", Toast.LENGTH_SHORT).show()
+                            alert.dismiss()
+
+                            Toast.makeText(view.context, getString(R.string.facture_created_success), Toast.LENGTH_SHORT).show()
+
+                        }
 
                     } else {
 
-                        Toast.makeText(view.context, "زمان شروع یا اسم اپراتور را وارد نکردید!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(view.context, getString(R.string.error_facture_missing_inputs), Toast.LENGTH_SHORT).show()
 
                     }
 
@@ -164,6 +176,7 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
             }
 
+            }
         }
 
     }
@@ -194,7 +207,7 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
         val ItemBinding = ItemFactureBinding.bind(view)
 
-        val firstPlayer = Converters().toList(item.Players.toString()).firstOrNull() ?: "مشتری جدید"
+        val firstPlayer = Converters().toList(item.Players.toString()).firstOrNull() ?: getString(R.string.facture_new_customer)
 
         val priceTextColor = CheckPaying(item.Price, item.PayedPrice)
 
@@ -218,7 +231,9 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
             btnFinish.visibility = if(isFinished) {View.INVISIBLE} else { if(isPaused) { View.INVISIBLE } else { View.VISIBLE} }
             btnFinish.setOnClickListener {
 
-                presenter.FinishTime(item)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    presenter.FinishTime(item)
+                }
 
                 btnFinish.visibility = View.GONE
 
@@ -230,13 +245,17 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
                 btnPlay.visibility = View.INVISIBLE
                 btnFinish.visibility = View.VISIBLE
 
-                presenter.ReplayPausedFacture(item)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    presenter.ReplayPausedFacture(item)
+                }
             }
 
             // Pausing the Facture timer
             btnPause.visibility = if(isFinished) { View.INVISIBLE } else { if(isPaused) { View.INVISIBLE } else { View.VISIBLE} }
             btnPause.setOnClickListener {
-                presenter.StartPauseFacture(item)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    presenter.StartPauseFacture(item)
+                }
                 btnPlay.visibility = View.VISIBLE
                 btnPause.visibility = View.INVISIBLE
                 btnFinish.visibility = View.INVISIBLE

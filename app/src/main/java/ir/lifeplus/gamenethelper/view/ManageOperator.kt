@@ -9,6 +9,7 @@ import android.widget.AutoCompleteTextView
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -17,6 +18,7 @@ import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.BottomsheetManageoperatorBinding
 import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.presenter.ManageOperatorPresenter
+import kotlinx.coroutines.launch
 
 //کامنت گذاری از اینجا ادامه بده
 class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorView {
@@ -32,7 +34,9 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
         super.onViewCreated(view, savedInstanceState)
 
         presenter = ManageOperatorPresenter()
-        presenter.OnAttach(this, view)
+        viewLifecycleOwner.lifecycleScope.launch {
+            presenter.OnAttach(this@ManageOperator, view)
+        }
 
         binding.btnAddOperator.setOnClickListener {
 
@@ -58,10 +62,13 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 when (model) {
                     "بردگیم" -> {
                         if (isBoardGameValid()) {
-                            presenter.AddOperatorBoardGame(operatorName, binding.edtPriceBG.editText!!.text.toString().toInt())
-                            show("نمایش")
+                            val price = binding.edtPriceBG.editText!!.text.toString().toInt()
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                presenter.AddOperatorBoardGame(operatorName, price)
+                                show("نمایش")
+                            }
                         } else {
-                            Toast.makeText(view.context, "شما قیمت را وارد نکردید", Toast.LENGTH_LONG).show()
+                            Toast.makeText(view.context, getString(R.string.error_price_not_entered), Toast.LENGTH_LONG).show()
                         }
                     }
                     "کنسول" -> {
@@ -70,14 +77,16 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                                 binding.edtPriceCTwo.editText!!.text.toString().toInt(),
                                 binding.edtPriceCThree.editText!!.text.toString().toInt(),
                                 binding.edtPriceCFour.editText!!.text.toString().toInt())
-                            presenter.AddOperatorConsol(operatorName, price)
-                            show("نمایش")
+                            viewLifecycleOwner.lifecycleScope.launch {
+                                presenter.AddOperatorConsol(operatorName, price)
+                                show("نمایش")
+                            }
                         } else {
-                            Toast.makeText(view.context, "شما همه‌ی قیمت‌ها را وارد نکردید", Toast.LENGTH_LONG).show()
+                            Toast.makeText(view.context, getString(R.string.error_all_prices_not_entered), Toast.LENGTH_LONG).show()
                         }
                     }
                     else -> {
-                        Toast.makeText(view.context, "شما مدل اپراتور را انتخاب نکردید", Toast.LENGTH_LONG).show()
+                        Toast.makeText(view.context, getString(R.string.error_operator_model_not_selected), Toast.LENGTH_LONG).show()
                         null
                     }
                 }
@@ -129,7 +138,9 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 binding.layoutShow.visibility = View.VISIBLE
                 binding.layoutAdd.visibility = View.GONE
 
-                presenter.OnAttach(this, requireView())
+                viewLifecycleOwner.lifecycleScope.launch {
+                    presenter.OnAttach(this@ManageOperator, requireView())
+                }
             }
             "افزودن" -> {
                 binding.layoutShow.visibility = View.GONE
@@ -152,4 +163,12 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 binding.edtPriceCThree.editText!!.text.isNotEmpty() &&
                 binding.edtPriceCFour.editText!!.text.isNotEmpty() &&
                 binding.autoCompleteOP.editText!!.text.isNotEmpty()
+
+    //Detaching and disconnecting from the presenter
+    override fun onDetach() {
+        super.onDetach()
+
+        if (::presenter.isInitialized) presenter.OnDetach()
+
+    }
 }
