@@ -1,32 +1,154 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="130dp"
-    android:layout_height="50dp"
-    android:background="@drawable/shape_edittext"
-    android:layout_margin="3dp">
+    android:id="@+id/rootItem"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:padding="10dp">
 
-    <ImageView
-        android:id="@+id/img_Operator"
-        android:layout_width="50dp"
-        android:layout_height="match_parent"
-        android:src="@drawable/clock"
-        android:padding="2dp"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"/>
+<!--    <androidx.constraintlayout.widget.ConstraintLayout-->
+<!--        android:id="@+id/rowContainer"-->
+<!--        android:layout_width="0dp"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:paddingHorizontal="8dp"-->
+<!--        android:paddingVertical="6dp"-->
+<!--        app:layout_constraintStart_toStartOf="parent"-->
+<!--        app:layout_constraintEnd_toEndOf="parent"-->
+<!--        app:layout_constraintTop_toTopOf="parent"-->
+<!--        app:layout_constraintBottom_toBottomOf="parent">-->
 
-    <TextView
-        android:id="@+id/txt_Title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
-        android:text="اسم اپراتور"
-        android:textColor="@color/black"
-        android:textSize="15dp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/img_Operator"
-        app:layout_constraintTop_toTopOf="parent" />
+<!--        <ImageView-->
+<!--            android:id="@+id/ivCustomersIcon"-->
+<!--            android:layout_width="22dp"-->
+<!--            android:layout_height="22dp"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toStartOf="parent"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent" />-->
+
+<!--        <TextView-->
+<!--            android:id="@+id/tvCustomersCount"-->
+<!--            android:layout_width="wrap_content"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:minWidth="32dp"-->
+<!--            android:gravity="center"-->
+<!--            android:text="24"-->
+<!--            android:textColor="@android:color/white"-->
+<!--            android:textSize="14sp"-->
+<!--            app:autoSizeTextType="uniform"-->
+<!--            app:autoSizeMinTextSize="10sp"-->
+<!--            app:autoSizeMaxTextSize="14sp"-->
+<!--            app:autoSizeStepGranularity="1sp"-->
+<!--            app:layout_constraintStart_toEndOf="@id/ivCustomersIcon"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="6dp" />-->
+
+<!--        <ImageButton-->
+<!--            android:id="@+id/btnAddExtraItem"-->
+<!--            android:layout_width="28dp"-->
+<!--            android:layout_height="28dp"-->
+<!--            android:background="@android:color/transparent"-->
+<!--            android:src="@drawable/ic_add_item"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toEndOf="@id/tvCustomersCount"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="12dp" />-->
+
+<!--        <ImageButton-->
+<!--            android:id="@+id/btnGoToPayment"-->
+<!--            android:layout_width="28dp"-->
+<!--            android:layout_height="28dp"-->
+<!--            android:background="@android:color/transparent"-->
+<!--            android:src="@drawable/ic_payment"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toEndOf="@id/btnAddExtraItem"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="10dp" />-->
+
+<!--        <ImageButton-->
+<!--            android:id="@+id/btnResetData"-->
+<!--            android:layout_width="28dp"-->
+<!--            android:layout_height="28dp"-->
+<!--            android:background="@android:color/transparent"-->
+<!--            android:src="@drawable/ic_reset"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toEndOf="@id/btnGoToPayment"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="10dp" />-->
+
+<!--        <ImageView-->
+<!--            android:id="@+id/ivSomeIcon"-->
+<!--            android:layout_width="22dp"-->
+<!--            android:layout_height="22dp"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toEndOf="@id/btnResetData"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="12dp" />-->
+
+<!--        <TextView-->
+<!--            android:id="@+id/tvInvoiceCount"-->
+<!--            android:layout_width="wrap_content"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:minWidth="28dp"-->
+<!--            android:gravity="center"-->
+<!--            android:text="10"-->
+<!--            android:textColor="@android:color/white"-->
+<!--            android:textSize="14sp"-->
+<!--            app:autoSizeTextType="uniform"-->
+<!--            app:autoSizeMinTextSize="10sp"-->
+<!--            app:autoSizeMaxTextSize="14sp"-->
+<!--            app:autoSizeStepGranularity="1sp"-->
+<!--            app:layout_constraintStart_toEndOf="@id/ivSomeIcon"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="6dp" />-->
+
+<!--        <ImageButton-->
+<!--            android:id="@+id/btnAddInvoice"-->
+<!--            android:layout_width="28dp"-->
+<!--            android:layout_height="28dp"-->
+<!--            android:background="@android:color/transparent"-->
+<!--            android:src="@drawable/ic_add"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintStart_toEndOf="@id/tvInvoiceCount"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            android:layout_marginStart="10dp" />-->
+
+<!--        <TextView-->
+<!--            android:id="@+id/tvOperatorTitle"-->
+<!--            android:layout_width="0dp"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:text="سیستم"-->
+<!--            android:textColor="@android:color/white"-->
+<!--            android:textSize="14sp"-->
+<!--            android:maxLines="1"-->
+<!--            android:ellipsize="end"-->
+<!--            app:autoSizeTextType="uniform"-->
+<!--            app:autoSizeMinTextSize="10sp"-->
+<!--            app:autoSizeMaxTextSize="14sp"-->
+<!--            app:autoSizeStepGranularity="1sp"-->
+<!--            app:layout_constraintStart_toStartOf="parent"-->
+<!--            app:layout_constraintEnd_toStartOf="@id/ivOperatorType"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent"-->
+<!--            app:layout_constraintHorizontal_weight="1"-->
+<!--            android:maxWidth="0dp" />-->
+
+<!--        <ImageView-->
+<!--            android:id="@+id/ivOperatorType"-->
+<!--            android:layout_width="32dp"-->
+<!--            android:layout_height="32dp"-->
+<!--            android:scaleType="centerInside"-->
+<!--            app:layout_constraintEnd_toEndOf="parent"-->
+<!--            app:layout_constraintTop_toTopOf="parent"-->
+<!--            app:layout_constraintBottom_toBottomOf="parent" />-->
+
+<!--    </androidx.constraintlayout.widget.ConstraintLayout>-->
 
 </androidx.constraintlayout.widget.ConstraintLayout>

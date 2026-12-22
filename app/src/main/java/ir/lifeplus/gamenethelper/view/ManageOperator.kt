@@ -98,7 +98,7 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
 
         val adapterPlayer = GenericAdapter<OperatorItem>(
             data = table,
-            layoutId = R.layout.item_operator,
+            layoutId = R.layout.item_operators,
             bind = { view, item ->
                 view.findViewById<TextView>(R.id.txt_Title).text = item.Operator
 
