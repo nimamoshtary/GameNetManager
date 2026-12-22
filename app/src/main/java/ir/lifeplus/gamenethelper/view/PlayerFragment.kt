@@ -58,25 +58,53 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
             alert.show()
             dialogs.btnSubmit.setOnClickListener {
                 val name = dialogs.edtFullname.editText!!.text.toString().trim()
+                // شماره تلفن: اول ارقام فارسی/عربی به انگلیسی تبدیل می‌شود و بعد
+                // فاصله و خط تیره حذف می‌شود تا toLong() کرش نکند
                 val number = dialogs.edtNumber.editText!!.text.toString().trim()
+                    .toAsciiDigits()
+                    .replace(Regex("[\\s\\-]+"), "")
                 val password = if(dialogs.edtPassword.visibility == View.VISIBLE){ dialogs.edtPassword.editText!!.text.toString().trim() } else { dialogs.edtFullname.editText!!.text.toString().trim() }
                 val inviter = dialogs.edtInviter.editText?.text.toString().trim()
 
-                if(name.isEmpty() || number.isEmpty()) {
-                    Toast.makeText(context, getString(R.string.error_fill_required_fields), Toast.LENGTH_SHORT).show()
-                }else{
-                    val ActionPlayer = PlayerItem(
-                        Name = name,
-                        Phone = number.toLong(),
-                        Username = number,
-                        Inviter = inviter)
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        presenter.AddPlayer(ActionPlayer)
-                        alert.dismiss()
+                when {
+                    name.isEmpty() || number.isEmpty() -> {
+                        Toast.makeText(context, getString(R.string.error_fill_required_fields), Toast.LENGTH_SHORT).show()
+                    }
+                    !number.all { it in '0'..'9' } -> {
+                        Toast.makeText(context, getString(R.string.error_phone_digits_only), Toast.LENGTH_SHORT).show()
+                    }
+                    number.length != 11 -> {
+                        Toast.makeText(context, getString(R.string.error_phone_length_11), Toast.LENGTH_SHORT).show()
+                    }
+                    else -> {
+                        val ActionPlayer = PlayerItem(
+                            Name = name,
+                            Phone = number.toLong(),
+                            Username = number,
+                            Inviter = inviter)
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            presenter.AddPlayer(ActionPlayer)
+                            alert.dismiss()
+                        }
                     }
                 }
             }
         }
+    }
+
+    // تبدیل ارقام فارسی (۰..۹) و عربی (٠..٩) به انگلیسی تا toLong() کرش نکند
+    private fun String.toAsciiDigits(): String {
+        val sb = StringBuilder(length)
+        for (c in this) {
+            sb.append(
+                when (c) {
+                    in '۰'..'۹' -> '0' + (c - '۰')
+                    in '٠'..'٩' -> '0' + (c - '٠')
+                    else -> c
+                }
+            )
+        }
+        return sb.toString()
     }
 
     override fun Run(Data: List<PlayerItem>) {

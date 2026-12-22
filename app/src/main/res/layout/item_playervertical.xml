@@ -21,7 +21,7 @@
         android:layout_height="20dp"
         android:layout_marginEnd="15dp"
         android:layout_marginBottom="1dp"
-        android:text="اسم پلیر"
+        android:text="@string/item_player_name"
         android:textSize="12dp"
         android:textColor="#FFFFFF"
         android:fontFamily="@font/baloobhaijaan2_medium"

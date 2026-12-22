@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  پس‌زمینهٔ فیلدهای دیالوگ پلیر (گرادیان برند).
+  بر خلاف shape_edittext اینجا <size> تعریف نشده تا اندازهٔ intrinsic
+  روی لیوت‌های wrap_content اثر نگذارد و فیلد با فونت بزرگ بتواند رشد کند.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+
+    <gradient
+        android:angle="0"
+        android:centerColor="#4E044C"
+        android:endColor="?attr/colorPrimaryVariant"
+        android:startColor="#590154"
+        android:type="linear" />
+
+    <corners android:radius="14dp" />
+</shape>

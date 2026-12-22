@@ -36,7 +36,7 @@
         android:layout_width="wrap_content"
         android:layout_height="20dp"
         android:layout_marginStart="2dp"
-        android:text="اسم پلیر"
+        android:text="@string/item_player_name"
         android:textSize="13sp"
         android:textStyle="bold"
         android:textColor="?attr/colorOnSecondary"
