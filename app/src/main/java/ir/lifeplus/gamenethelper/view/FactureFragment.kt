@@ -2,10 +2,7 @@ package ir.lifeplus.gamenethelper.view
 
 import android.app.AlertDialog
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -28,19 +25,12 @@ import ir.lifeplus.gamenethelper.presenter.FacturePresenter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
-import android.graphics.Shader
-import android.graphics.Canvas
-import android.graphics.ColorFilter
-import android.graphics.PixelFormat
-import android.graphics.drawable.Drawable
 import androidx.constraintlayout.widget.ConstraintLayout
-import kotlin.math.hypot
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.core.graphics.toColorInt
 import ir.lifeplus.gamenethelper.databinding.ItemFactureBinding
+import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 
 //Fragment connected to the fragment_facture.xml layout.
 class FactureFragment : Fragment() , ContractPV.FactureView {
@@ -202,7 +192,18 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
         // Setting view background color based on operator model and payment status
         val leftColor = CheckPaying(item.Price, item.PayedPrice)
         val rightColor =  presenter.GetOperatorColor(item.Operator)
-        val gradientDrawable = AngledGradientDrawable(50.0, leftColor, rightColor)
+        val gradientDrawable = AngledGradientDrawable(
+            50.0,
+            intArrayOf(
+                leftColor,
+                Color.parseColor("#690A63"),
+                Color.parseColor("#65065F"),
+                Color.parseColor("#62045C"),
+                Color.parseColor("#62045C"),
+                rightColor
+            ),
+            floatArrayOf(0f, 0.3f, 0.42f, 0.53f, 0.60f, 1f)
+        )
         view.background = gradientDrawable
 
         val ItemBinding = ItemFactureBinding.bind(view)
@@ -311,54 +312,4 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
     }
 
-}
-
-class AngledGradientDrawable(private val angle: Double, val colorStart: Int, val colorEnd: Int) : Drawable() {
-
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun draw(canvas: Canvas) {
-        val bounds = bounds
-        val w = bounds.width().toFloat()
-        val h = bounds.height().toFloat()
-
-        val middleColor1 = Color.parseColor("#690A63")
-        val middleColor2 = Color.parseColor("#65065F")
-        val middleColor3 = Color.parseColor("#62045C")
-        val middleColor4 = Color.parseColor("#62045C")
-
-        val radians = Math.toRadians(angle)
-        val dirX = cos(radians)
-        val dirY = sin(radians)
-
-        val centerX = w / 2f
-        val centerY = h / 2f
-
-        val length = hypot(w, h)
-
-        val x0 = centerX - dirX * length / 2
-        val y0 = centerY - dirY * length / 2
-        val x1 = centerX + dirX * length / 2
-        val y1 = centerY + dirY * length / 2
-
-        val shader = LinearGradient(
-            x0.toFloat(), y0.toFloat(), x1.toFloat(), y1.toFloat(),
-            intArrayOf(colorStart, middleColor1, middleColor2, middleColor3, middleColor4, colorEnd),
-            floatArrayOf(0f, 0.3f, 0.42f, 0.53f, 0.60f, 1f),
-            Shader.TileMode.CLAMP
-        )
-
-        paint.shader = shader
-        canvas.drawRect(bounds, paint)
-    }
-
-    override fun setAlpha(alpha: Int) {
-        paint.alpha = alpha
-    }
-
-    override fun setColorFilter(colorFilter: ColorFilter?) {
-        paint.colorFilter = colorFilter
-    }
-
-    override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

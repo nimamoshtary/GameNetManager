@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorPrimary">
+
+    <!-- بدنهٔ خورشید -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M12,7.3a4.7,4.7 0,0 1,0 9.4a4.7,4.7 0,0 1,0 -9.4z" />
+
+    <!-- پرتوهای خورشید -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M12,5L12,2.2M12,19L12,21.8M5,12L2.2,12M19,12L21.8,12M7.05,7.05L5.07,5.07M16.95,7.05L18.93,5.07M7.05,16.95L5.07,18.93M16.95,16.95L18.93,18.93" />
+</vector>

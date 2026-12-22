@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/shape_edittext"
-    android:backgroundTint="?attr/background"
+    android:backgroundTint="@color/surface_dark"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="visible"
-        android:background="?attr/background" >
+        android:background="@color/surface_dark" >
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/RecyclerOperator"
@@ -31,7 +31,7 @@
             android:layout_marginTop="5dp"
             android:background="@drawable/shape_edittext"
             android:backgroundTint="?attr/colorButtonNormal"
-            android:text="افزودن اپراتور"
+            android:text="@string/operator_add"
             android:textStyle="bold"
             android:textColor="@color/white"
             app:layout_constraintTop_toTopOf="parent"
@@ -45,7 +45,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone"
-        android:background="?attr/background"
+        android:background="@color/surface_dark"
         tools:ignore="MissingConstraints">
 
         <com.google.android.material.textfield.TextInputLayout
@@ -55,7 +55,7 @@
             android:layout_marginStart="50dp"
             android:layout_marginEnd="20dp"
             android:layout_marginTop="20dp"
-            android:hint="اسم نمایشی اپراتور"
+            android:hint="@string/operator_name_hint"
             app:hintTextColor="@color/white"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -65,6 +65,7 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/shape_edittext"
                 android:inputType="text"
+                android:textColor="@color/white"
                 android:padding="2dp"/>
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -75,7 +76,7 @@
             android:layout_height="55dp"
             android:layout_marginStart="20dp"
             android:layout_marginTop="8dp"
-            android:hint="انتخاب مدل اپراتور . . ."
+            android:hint="@string/operator_model_hint"
             app:hintTextColor="@color/white"
             android:padding="0dp"
             app:layout_constraintEnd_toEndOf="@+id/edt_StartTime"
@@ -85,6 +86,7 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/shape_edittext"
                 android:inputType="none"
+                android:textColor="@color/white"
                 android:padding="0dp" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -101,13 +103,14 @@
                 android:id="@+id/edt_PriceBG"
                 android:layout_width="200dp"
                 android:layout_height="50dp"
-                android:hint="قیمت ساعتی به ازای هر نفر"
+                android:hint="@string/operator_price_per_person_hint"
                 app:hintTextColor="@color/white">
                 <com.google.android.material.textfield.TextInputEditText
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:background="@drawable/shape_edittext"
                     android:inputType="number"
+                    android:textColor="@color/white"
                     android:padding="2dp"/>
             </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
@@ -141,7 +144,7 @@
                     android:layout_height="50dp"
                     android:layout_gravity="end"
                     android:layout_marginEnd="80dp"
-                    android:hint="قیمت ساعتی"
+                    android:hint="@string/operator_price_hourly_hint"
                     app:hintTextColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -149,6 +152,7 @@
                         android:layout_height="match_parent"
                         android:background="@drawable/shape_edittext"
                         android:inputType="number"
+                        android:textColor="@color/white"
                         android:padding="2dp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </FrameLayout>
@@ -162,6 +166,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="2"
+                    android:textColor="@color/white"
                     android:textSize="20dp"
                     android:layout_marginEnd="8dp"
                     android:layout_gravity="end|center_vertical"/>
@@ -179,7 +184,7 @@
                     android:layout_height="50dp"
                     android:layout_gravity="end"
                     android:layout_marginEnd="80dp"
-                    android:hint="قیمت ساعتی"
+                    android:hint="@string/operator_price_hourly_hint"
                     app:hintTextColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -187,6 +192,7 @@
                         android:layout_height="match_parent"
                         android:background="@drawable/shape_edittext"
                         android:inputType="number"
+                        android:textColor="@color/white"
                         android:padding="2dp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </FrameLayout>
@@ -200,6 +206,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="3"
+                    android:textColor="@color/white"
                     android:textSize="20dp"
                     android:layout_marginEnd="8dp"
                     android:layout_gravity="end|center_vertical"/>
@@ -217,7 +224,7 @@
                     android:layout_height="50dp"
                     android:layout_gravity="end"
                     android:layout_marginEnd="80dp"
-                    android:hint="قیمت ساعتی"
+                    android:hint="@string/operator_price_hourly_hint"
                     app:hintTextColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -225,6 +232,7 @@
                         android:layout_height="match_parent"
                         android:background="@drawable/shape_edittext"
                         android:inputType="number"
+                        android:textColor="@color/white"
                         android:padding="2dp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </FrameLayout>
@@ -238,6 +246,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="4"
+                    android:textColor="@color/white"
                     android:textSize="20dp"
                     android:layout_marginEnd="8dp"
                     android:layout_gravity="end|center_vertical"/>
@@ -255,7 +264,7 @@
                     android:layout_height="50dp"
                     android:layout_gravity="end"
                     android:layout_marginEnd="80dp"
-                    android:hint="قیمت ساعتی"
+                    android:hint="@string/operator_price_hourly_hint"
                     app:hintTextColor="@color/white">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -263,6 +272,7 @@
                         android:layout_height="match_parent"
                         android:background="@drawable/shape_edittext"
                         android:inputType="number"
+                        android:textColor="@color/white"
                         android:padding="2dp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </FrameLayout>
@@ -276,7 +286,7 @@
             android:padding="0dp"
             android:background="@drawable/shape_edittext"
             app:backgroundTint="?attr/colorButtonNormal"
-            android:text="اتمام"
+            android:text="@string/btn_done"
             android:textColor="@color/white"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"

@@ -11,8 +11,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:layout_marginStart="22dp"
-        android:text="پرداخت فاکتور"
-        android:textColor="@color/white"
+        android:text="@string/pay_title"
+        android:textColor="?attr/colorOnSurface"
         android:textSize="20dp"
         android:textStyle="bold"
         android:fontFamily="@font/baloobhaijaan2_medium"
@@ -59,7 +59,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="3dp"
-        android:text="تومان"
+        android:text="@string/unit_toman"
         android:textSize="11dp"
         android:fontFamily="@font/baloobhaijaan2_medium"
         app:layout_constraintStart_toEndOf="@+id/txt_PriceFacture"
@@ -96,7 +96,7 @@
             android:checked="true"
             android:layout_marginEnd="35dp"
             android:alpha="0.7"
-            android:text="نقدی"
+            android:text="@string/pay_cash"
             android:textSize="18dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:background="@drawable/shape_edittext"
@@ -105,7 +105,7 @@
             android:paddingEnd="40dp"
             android:paddingStart="40dp"
             android:button="@null"
-            android:drawableRight="@drawable/ic_money1x"
+            android:drawableEnd="@drawable/ic_money1x"
             android:drawablePadding="7dp"/>
 
         <RadioButton
@@ -113,7 +113,7 @@
             android:layout_width="wrap_content"
             android:layout_height="53dp"
             android:checked="false"
-            android:text="اعتباری"
+            android:text="@string/pay_credit"
             android:textSize="18dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:background="@drawable/shape_edittext"
@@ -122,7 +122,7 @@
             android:paddingEnd="40dp"
             android:paddingStart="40dp"
             android:button="@null"
-            android:drawableRight="@drawable/ic_card"
+            android:drawableEnd="@drawable/ic_card"
             android:drawablePadding="7dp"/>
     </RadioGroup>
 
@@ -133,10 +133,10 @@
         android:layout_marginTop="30dp"
         android:background="@drawable/shape_edittext"
         app:backgroundTint="#7CB342"
-        android:text="تایید پرداخت نقدی"
+        android:text="@string/pay_confirm_cash"
         android:textSize="20dp"
         android:fontFamily="@font/baloobhaijaan2_medium"
-        android:drawableRight="?android:attr/textCheckMark"
+        android:drawableEnd="?android:attr/textCheckMark"
         app:layout_constraintTop_toBottomOf="@+id/RadioGroup"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
@@ -159,14 +159,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginEnd="50dp"
-            android:text="کل هزینه"
+            android:text="@string/pay_all_cost"
             android:checked="true" />
 
         <RadioButton
             android:id="@+id/PartPrice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="دنگی (بزودی...)" />
+            android:text="@string/pay_split_soon" />
     </RadioGroup>
 
     <TextView
@@ -175,7 +175,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="35dp"
-        android:text="مبلغ قابل پرداخت"
+        android:text="@string/pay_amount_payable"
         app:layout_constraintStart_toEndOf="@+id/AllOrPart"
         app:layout_constraintTop_toTopOf="@+id/AllOrPart"
         app:layout_constraintBottom_toBottomOf="@+id/AllOrPart"/>
@@ -199,7 +199,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="نقدی"
+                android:text="@string/pay_cash"
                 android:checked="true"/>
 
             <RadioButton
@@ -207,13 +207,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="10dp"
-                android:text="کارتخوان"/>
+                android:text="@string/pay_card_terminal"/>
 
             <RadioButton
                 android:id="@+id/AllModelEM"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="نقدی+کارتخوان"/>
+                android:text="@string/pay_cash_plus_card"/>
         </RadioGroup>
 
         <LinearLayout
@@ -225,7 +225,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="آیا تایید میکنید که کل هزینه بصورت نقدی پرداخت شده؟"/>
+                android:text="@string/pay_confirm_cash_msg"/>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -235,14 +235,14 @@
                     android:id="@+id/AllMoneyPayed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="بله"
+                    android:text="@string/btn_yes"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176" />
                 <com.google.android.material.button.MaterialButton
                 android:id="@+id/AllMoneyCancel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="خیر"
+                    android:text="@string/btn_no"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176" />
             </LinearLayout>
@@ -256,7 +256,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="آیا تایید میکنید که کل هزینه بصورت کارتی و اعتباری پرداخت شده؟"/>
+                android:text="@string/pay_confirm_credit_msg"/>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -268,20 +268,20 @@
                     android:layout_height="wrap_content"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176"
-                    android:text="بله"/>
+                    android:text="@string/btn_yes"/>
                 <Button
                     android:id="@+id/AllECancel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176"
-                    android:text="خیر"/>
+                    android:text="@string/btn_no"/>
             </LinearLayout>
             <Button
                 android:id="@+id/AllEAttached"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="افزودن فایل پیوست"
+                android:text="@string/pay_add_attachment"
                 android:textColor="@color/black"
                 app:backgroundTint="#FFF176"/>
         </LinearLayout>
@@ -300,8 +300,8 @@
                     android:layout_width="188dp"
                     android:layout_height="50dp"
                     android:layout_marginStart="5dp"
-                    android:hint="مقدار نقدی دریافت شده:"
-                    app:hintTextColor="@color/white">
+                    android:hint="@string/pay_cash_received_hint"
+                    app:hintTextColor="?attr/colorOnSurface">
                     <com.google.android.material.textfield.TextInputEditText
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
@@ -313,8 +313,8 @@
                     android:layout_width="188dp"
                     android:layout_height="50dp"
                     android:layout_marginStart="5dp"
-                    android:hint="مقدار اعتباری دریافت شده:"
-                    app:hintTextColor="@color/white">
+                    android:hint="@string/pay_credit_received_hint"
+                    app:hintTextColor="?attr/colorOnSurface">
                     <com.google.android.material.textfield.TextInputEditText
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
@@ -330,14 +330,14 @@
                     android:id="@+id/AllEMPayed"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="تایید"
+                    android:text="@string/btn_confirm"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176"/>
                 <Button
                     android:id="@+id/AllEMCancel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="لغو"
+                    android:text="@string/btn_cancel"
                     android:textColor="@color/black"
                     app:backgroundTint="#FFF176"/>
             </LinearLayout>

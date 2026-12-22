@@ -67,7 +67,7 @@
                 android:layout_marginStart="50dp"
                 android:layout_marginTop="58dp"
                 android:fontFamily="@font/baloobhaijaan2_bold"
-                android:text="گزارش وضعیت"
+                android:text="@string/home_report_title"
                 android:textColor="@color/white"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -132,7 +132,7 @@
                             android:layout_gravity="center"
                             android:layout_marginBottom="12dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="درآمد"
+                            android:text="@string/home_income"
                             android:textColor="#FFFFFF"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -154,7 +154,7 @@
                             android:layout_gravity="center"
                             android:layout_marginTop="-3dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="تومان"
+                            android:text="@string/unit_toman"
                             android:textColor="#FFFFFF"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -175,7 +175,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:layout_marginBottom="12dp"
-                            android:text="مخارج"
+                            android:text="@string/home_expenses"
                             android:textColor="#000000"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -195,7 +195,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:layout_marginTop="-3dp"
-                            android:text="تومان"
+                            android:text="@string/unit_toman"
                             android:textColor="#000000"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -215,7 +215,7 @@
                             android:layout_height="wrap_content"
                             android:layout_gravity="center"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="درآمد"
+                            android:text="@string/home_income"
                             android:textColor="#000000"
                             android:textSize="20sp"
                             android:textStyle="bold" />
@@ -227,7 +227,7 @@
                             android:layout_marginTop="-3dp"
                             android:layout_marginBottom="3dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="(از مشتریان ثابت)"
+                            android:text="@string/home_income_registered"
                             android:textColor="#000000"
                             android:textSize="8sp"
                             android:textStyle="bold" />
@@ -249,7 +249,7 @@
                             android:layout_gravity="center"
                             android:layout_marginTop="-3dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="تومان"
+                            android:text="@string/unit_toman"
                             android:textColor="#000000"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -259,7 +259,7 @@
                         android:layout_height="105dp"
                         android:layout_marginStart="10dp"
                         android:background="@drawable/shape_player"
-                        android:backgroundTint="?attr/colorPrimary"
+                        android:backgroundTint="#E9BD96CC"
                         android:gravity="center"
                         android:orientation="vertical"
                         android:padding="8dp"
@@ -272,7 +272,7 @@
                             android:layout_gravity="center"
                             android:layout_marginBottom="10dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="تعداد مشتریان"
+                            android:text="@string/home_customers_count"
                             android:textColor="#000000"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -295,7 +295,7 @@
                             android:layout_gravity="center"
                             android:layout_marginTop="-3dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="نفر"
+                            android:text="@string/unit_person"
                             android:textColor="#000000"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -318,7 +318,7 @@
                             android:layout_gravity="center"
                             android:layout_marginBottom="16dp"
                             android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="تعداد فاکتور"
+                            android:text="@string/home_factures_count"
                             android:textColor="#000000"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -356,7 +356,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="27dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 1"
+                    android:text="@string/home_operator_1"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -368,7 +368,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="53dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 2"
+                    android:text="@string/home_operator_2"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -380,7 +380,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="79dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 3"
+                    android:text="@string/home_operator_3"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -427,7 +427,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="12dp"
                     android:layout_marginTop="31dp"
-                    android:text="ساعت"
+                    android:text="@string/unit_hour"
                     android:textColor="#E5EADFDF"
                     android:textSize="5sp" />
 
@@ -438,7 +438,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="12dp"
                     android:layout_marginTop="57dp"
-                    android:text="ساعت"
+                    android:text="@string/unit_hour"
                     android:textColor="#E5EADFDF"
                     android:textSize="5sp" />
 
@@ -449,7 +449,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="12dp"
                     android:layout_marginTop="83dp"
-                    android:text="ساعت"
+                    android:text="@string/unit_hour"
                     android:textColor="#E5EADFDF"
                     android:textSize="5sp" />
             </RelativeLayout>
@@ -464,7 +464,7 @@
                 android:backgroundTint="#1D1E37"
                 android:fontFamily="@font/baloobhaijaan2_medium"
                 android:padding="1dp"
-                android:text="راحت ترین اپراتور:"
+                android:text="@string/home_comfortable_operator"
                 android:textColor="#EADFDF"
                 android:textSize="10sp" />
 
@@ -475,7 +475,7 @@
                 android:layout_marginEnd="100dp"
                 android:layout_marginBottom="110dp"
                 android:fontFamily="@font/baloobhaijaan2_medium"
-                android:text="هفته"
+                android:text="@string/unit_week"
                 android:textColor="#E5A9A2A2"
                 android:textSize="8sp" />
 
@@ -497,7 +497,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="27dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 1"
+                    android:text="@string/home_operator_1"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -509,7 +509,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="53dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 2"
+                    android:text="@string/home_operator_2"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -521,7 +521,7 @@
                     android:layout_alignParentEnd="true"
                     android:layout_marginTop="79dp"
                     android:layout_marginEnd="15dp"
-                    android:text="اپراتور 3"
+                    android:text="@string/home_operator_3"
                     android:textColor="#E5EADFDF"
                     android:textSize="9sp" />
 
@@ -569,7 +569,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="16dp"
                     android:layout_marginTop="31dp"
-                    android:text="نفر"
+                    android:text="@string/unit_person"
                     android:textColor="#E5EADFDF"
                     android:textSize="6sp" />
 
@@ -580,7 +580,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="16dp"
                     android:layout_marginTop="57dp"
-                    android:text="نفر"
+                    android:text="@string/unit_person"
                     android:textColor="#E5EADFDF"
                     android:textSize="6sp" />
 
@@ -591,7 +591,7 @@
                     android:layout_alignParentTop="true"
                     android:layout_marginStart="16dp"
                     android:layout_marginTop="83dp"
-                    android:text="نفر"
+                    android:text="@string/unit_person"
                     android:textColor="#E5EADFDF"
                     android:textSize="6sp" />
             </RelativeLayout>
@@ -606,7 +606,7 @@
                 android:backgroundTint="#1D1E37"
                 android:fontFamily="@font/baloobhaijaan2_medium"
                 android:padding="1dp"
-                android:text="محبوب ترین اپراتور:"
+                android:text="@string/home_popular_operator"
                 android:textColor="#EADFDF"
                 android:textSize="10sp" />
 
@@ -617,7 +617,7 @@
                 android:layout_marginStart="54dp"
                 android:layout_marginBottom="110dp"
                 android:fontFamily="@font/baloobhaijaan2_medium"
-                android:text="هفته"
+                android:text="@string/unit_week"
                 android:textColor="#E5A9A2A2"
                 android:textSize="8sp" />
 
@@ -629,7 +629,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
-            android:text="مدیریت اپراتور ها"
+            android:text="@string/btn_manage_operators"
             android:textColor="@color/white"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"

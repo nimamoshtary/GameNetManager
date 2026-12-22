@@ -6,13 +6,23 @@
         <item name="colorPrimaryVariant">#33022F</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="background">@color/white</item>
-        <item name="colorOnBackground">@color/black</item>
+        <item name="backgroundColor">@color/black</item>
+        <item name="colorOnBackground">@color/white</item>
         <!-- Secondary brand color. -->
         <item name="colorSecondary">#1D1F24</item>
         <item name="colorSecondaryVariant">@color/material_dynamic_primary0</item>
         <item name="colorOnSecondary">@color/white</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimary</item>
+        <!-- colorPrimary در شب روشن است؛ آیکون‌های نوار وضعیت باید تیره باشند -->
+        <item name="android:windowLightStatusBar">true</item>
+        <!-- Surface colors for Material3 components (dialogs, bottom sheets) -->
+        <item name="colorSurface">#121212</item>
+        <item name="colorOnSurface">@color/white</item>
+        <item name="colorSurfaceVariant">#1D1F24</item>
+        <item name="colorOnSurfaceVariant">#B3B3B3</item>
+        <item name="colorOutline">#5A5C66</item>
+        <item name="android:windowBackground">#121212</item>
         <!-- Customize your dark theme here. -->
         <item name="colorButtonNormal">#4E044C</item>
         <item name="android:panelColorBackground">#1D1E37</item>

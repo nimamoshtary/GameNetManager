@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- نسخهٔ شب رنگ‌های ثابت دیالوگ‌ها -->
+    <color name="surface_dark">#0D0E12</color>
+
+    <!-- رنگ وسط گرادیان پس‌زمینهٔ MainActivity در شب: تیره از طیف مشکی -->
+    <color name="main_gradient_mid">#0A0B0F</color>
+</resources>

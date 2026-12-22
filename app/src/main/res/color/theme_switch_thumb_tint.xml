@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  رنگ thumb سوییچ تم: در هر دو حالت روز و شب از colorPrimary استفاده می‌شود
+  تا با رنگ متن‌ها و آیکون‌های اپ‌بار یکی باشد.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- غیرفعال -->
+    <item
+        android:alpha="0.38"
+        android:color="?attr/colorPrimary"
+        android:state_enabled="false" />
+
+    <!-- روشن (شب): رنگ روشنِ تم، همان رنگ متن‌ها و آیکون‌ها -->
+    <item
+        android:color="?attr/colorOnPrimary"
+        android:state_checked="true" />
+
+    <!-- خاموش (روز): رنگ تیرهٔ تم، همان رنگ متن‌ها و آیکون‌ها -->
+    <item android:color="?attr/colorPrimary" />
+</selector>

@@ -3,4 +3,11 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="primary">#212121</color>
+
+    <!-- سطح‌های تیرهٔ ثابت (دیالوگ‌ها و نوار بالا) -->
+    <color name="surface_dark">#131417</color>
+    <color name="appbar_dark">#1D1F24</color>
+
+    <!-- رنگ وسط گرادیان پس‌زمینهٔ MainActivity -->
+    <color name="main_gradient_mid">#F8DAFF</color>
 </resources>

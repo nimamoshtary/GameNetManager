@@ -1,12 +1,7 @@
 package ir.lifeplus.gamenethelper.view
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Shader
-import android.graphics.drawable.BitmapDrawable
 import androidx.appcompat.app.AppCompatActivity
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import androidx.fragment.app.Fragment
@@ -14,9 +9,16 @@ import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.ActivityMainBinding
 import ir.lifeplus.gamenethelper.presenter.Presenter
+import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
+import ir.lifeplus.gamenethelper.view.utils.ThemeHelper
 
 //Activity connected to the activity_main.xml layout
 class MainActivity : AppCompatActivity() , ContractPV.View {
+
+    companion object {
+        // زاویهٔ گرادیان پس‌زمینه (درجه؛ جهت پیشروی رنگ از ابتدا به انتها)
+        const val MAIN_GRADIENT_ANGLE = 225.0
+    }
 
     //Connecting the activity to the layout (View) and the presenter (and then the model)
     lateinit var binding : ActivityMainBinding
@@ -41,46 +43,42 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
             }
         }
 
+        // گرادیان پس‌زمینه با رنگ‌های تم؛ با روز/شب عوض می‌شود و با تغییر اندازه دوباره رندر می‌شود
         val backgroundColor = getIntColor(com.google.android.material.R.attr.colorPrimaryVariant)
-        val OnbackgroundColor = getIntColor(com.google.android.material.R.attr.colorOnBackground)
+        val middleColor = getColor(R.color.main_gradient_mid)
         val ColorTop = getIntColor(com.google.android.material.R.attr.colorSecondary)
-        //val b3 = getIntColor(com.google.android.material.R.attr.colorPrimaryVariant)
-        binding.root.post {
-            val paint = Paint().apply {
-                shader = LinearGradient(
-                    binding.root.width.toFloat() , binding.root.height.toFloat() , 0f , 0f ,
-                    intArrayOf(
-                        backgroundColor,
-                        OnbackgroundColor,
-                        ColorTop
-                        //Color.parseColor("#1D1F24")
-                    ),
-                    floatArrayOf(
-                        0f ,
-                        0.6f ,
-                        0.8f
-                    ),
-                    Shader.TileMode.CLAMP
-                )
-            }
-            val bitmap = Bitmap.createBitmap(binding.root.width, binding.root.height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            canvas.drawRect(0f, 0f, binding.root.width.toFloat(), binding.root.height.toFloat(), paint)
-            val drawablebackground = BitmapDrawable(binding.root.resources,bitmap)
-            binding.root.background = drawablebackground
-        }
+        binding.root.background = AngledGradientDrawable(
+            MAIN_GRADIENT_ANGLE,
+            intArrayOf(backgroundColor, middleColor, ColorTop),
+            floatArrayOf(0f, 0.6f, 0.8f)
+        )
 
         //Setting the default navigation and connecting navigation items to their corresponding fragments for display
         binding.apply {
+
+            // سوییچ تم: روشن/تاریک — بدون دیالوگ، مستقیم تم را عوض می‌کند
+            switchTheme.isChecked = isNightMode()
+            switchTheme.setOnCheckedChangeListener { _, isChecked ->
+                ThemeHelper.setMode(this@MainActivity, if (isChecked) ThemeHelper.MODE_NIGHT else ThemeHelper.MODE_DAY)
+            }
 
             navigationBottom.selectedItemId = R.id.nb_Home
             navigationBottom.setOnItemSelectedListener {
 
                 when(it.itemId){
 
-                    R.id.nb_Player ->{ Run( PlayerFragment() ) }
-                    R.id.nb_factor ->{ Run( FactureFragment() ) }
-                    R.id.nb_Home   ->{ Run( HomeFragment()    ) }
+                    R.id.nb_Player ->{ Run( PlayerFragment() )
+                        binding.ToolBar.visibility = View.GONE
+                        binding.ToolBar2.visibility = View.VISIBLE
+                    }
+                    R.id.nb_factor ->{ Run( FactureFragment() )
+                        binding.ToolBar.visibility = View.GONE
+                        binding.ToolBar2.visibility = View.VISIBLE
+                    }
+                    R.id.nb_Home   ->{ Run( HomeFragment()    )
+                        binding.ToolBar.visibility = View.VISIBLE
+                        binding.ToolBar2.visibility = View.GONE
+                    }
 
                 }
                 true
@@ -91,6 +89,11 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
 
     }
 
+    // آیا حالت فعلی تم شب است؟
+    private fun isNightMode(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
     // Displaying the requested fragment inside the FrameLayout
     override fun Run(Fragment: Fragment) {
 
@@ -99,24 +102,7 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
             commit()
         }
 
-        when (Fragment) {
-
-            is HomeFragment -> {
-                binding.ap1Linearlayout1.visibility = View.GONE
-                binding.ap1Linearlayout2.visibility = View.GONE
-            }
-
-            is PlayerFragment -> {
-                binding.ap1Linearlayout1.visibility = View.VISIBLE
-                binding.ap1Linearlayout2.visibility = View.VISIBLE
-            }
-
-            is FactureFragment -> {
-                binding.ap1Linearlayout1.visibility = View.GONE
-                binding.ap1Linearlayout2.visibility = View.GONE
-            }
-
-        }
+        // لیوت‌های فیلتر/سورت (ap1) فعلاً نمایش داده نمی‌شوند؛ بعداً در موردشان تصمیم گرفته می‌شود
 
     }
 

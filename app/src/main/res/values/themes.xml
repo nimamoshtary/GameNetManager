@@ -6,7 +6,8 @@
         <item name="colorPrimaryVariant">#4E044C</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="background">@color/white</item>
-        <item name="colorOnBackground">#E9D4FF</item>
+        <item name="backgroundColor">@color/white</item>
+        <item name="colorOnBackground">@color/black</item>
         <!-- Secondary brand color -->
         <item name="colorSecondary">#E6CECECE</item>
 <!--        #2C0529 بنفش خیلی تیره -->
@@ -14,6 +15,14 @@
         <item name="colorOnSecondary">@color/white</item>
         <!-- Status bar color. -->
         <item name="android:statusBarColor">?attr/colorPrimary</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <!-- Surface colors for Material3 components (dialogs, bottom sheets) -->
+        <item name="colorSurface">@color/white</item>
+        <item name="colorOnSurface">@color/black</item>
+        <item name="colorSurfaceVariant">#F2F2F2</item>
+        <item name="colorOnSurfaceVariant">#5A5A5A</item>
+        <item name="colorOutline">#7A7A7A</item>
+        <item name="android:windowBackground">@color/white</item>
         <!-- Customize your light theme here. -->
         <item name="colorButtonNormal">#4E044C</item>
         <item name="android:panelColorBackground">#2C2E54</item>
@@ -24,4 +33,5 @@
     <style name="Toolbar" parent="Theme.MaterialComponents">
         <item name="fontFamily">@font/shadowhand</item>
     </style>
+
 </resources>

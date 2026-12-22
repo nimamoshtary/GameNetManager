@@ -18,7 +18,8 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/ToolBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layoutDirection="rtl">
 
             <TextView
                 android:layout_width="wrap_content"
@@ -30,6 +31,40 @@
                 android:textColor="?attr/colorPrimary"
                 android:textSize="20dp"
                 android:visibility="visible" />
+
+            <!-- سوییچ تم با آیکون روز در یک طرف و آیکون شب در طرف دیگر -->
+            <LinearLayout
+                android:id="@+id/theme_switch_group"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:layout_marginStart="8dp"
+                android:layoutDirection="ltr"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginEnd="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_sun" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_theme"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/theme_dialog_title"
+                    app:thumbTint="@color/theme_switch_thumb_tint"
+                    app:trackTint="@color/theme_switch_track_tint" />
+
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginStart="6dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_moon" />
+            </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/ap1_linearlayout1"
@@ -90,19 +125,12 @@
                     android:src="@mipmap/sortout_foreground" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/AppBar2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="#1D1F24"
-        app:layout_constraintTop_toTopOf="parent">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/ToolBar2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layoutDirection="rtl"
             android:visibility="gone">
 
             <TextView
@@ -111,17 +139,41 @@
                 android:layout_gravity="end"
                 android:layout_marginEnd="14dp"
                 android:fontFamily="@font/shadowhand"
-                android:text="Life Plus +"
-                android:textColor="#CE93D8"
+                android:text=" Life Plus +"
+                android:textColor="?attr/colorPrimary"
                 android:textSize="20dp"
                 android:visibility="visible" />
 
-            <Button
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@android:drawable/ic_menu_delete" />
         </androidx.appcompat.widget.Toolbar>
+
     </com.google.android.material.appbar.AppBarLayout>
+
+<!--    <com.google.android.material.appbar.AppBarLayout-->
+<!--        android:id="@+id/AppBar2"-->
+<!--        android:layout_width="match_parent"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:background="@color/appbar_dark"-->
+<!--        app:layout_constraintTop_toTopOf="parent">-->
+
+<!--        <androidx.appcompat.widget.Toolbar-->
+<!--            android:id="@+id/ToolBar2"-->
+<!--            android:layout_width="match_parent"-->
+<!--            android:layout_height="wrap_content"-->
+<!--            android:visibility="gone">-->
+
+<!--            <TextView-->
+<!--                android:layout_width="wrap_content"-->
+<!--                android:layout_height="wrap_content"-->
+<!--                android:layout_gravity="start"-->
+<!--                android:layout_marginEnd="14dp"-->
+<!--                android:fontFamily="@font/shadowhand"-->
+<!--                android:text="Life Plus +"-->
+<!--                android:textColor="#CE93D8"-->
+<!--                android:textSize="20dp"-->
+<!--                android:visibility="visible" />-->
+
+<!--        </androidx.appcompat.widget.Toolbar>-->
+<!--    </com.google.android.material.appbar.AppBarLayout>-->
 
     <FrameLayout
         android:id="@+id/FrameLayout"
@@ -166,7 +218,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="top|center"
-                    android:text="اینجا خونه ی کسب و کار شماست"
+                    android:text="@string/tooltip_title"
                     android:textColor="@android:color/white"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -176,7 +228,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="آمار و گزارش وضعیت امروز رو از اینجا میتونی ببینی"
+                    android:text="@string/tooltip_desc"
                     android:textColor="@android:color/white"
                     android:textSize="13sp" />
 
@@ -194,14 +246,14 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="start"
-                    android:text="رد کردن" />
+                    android:text="@string/btn_skip" />
 
                 <Button
                     android:id="@+id/btnNext"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="end"
-                    android:text="بعدی" />
+                    android:text="@string/btn_next" />
 
             </FrameLayout>
 

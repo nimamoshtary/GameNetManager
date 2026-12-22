@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  رنگ track سوییچ تم: همیشه از colorPrimary (رنگ متن‌ها و آیکون‌ها) ساخته می‌شود؛
+  در حالت خاموش فقط از شفافیت کمتری برخوردار است تا فرق روشن/خاموش مشخص بماند.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- غیرفعال -->
+    <item
+        android:alpha="0.12"
+        android:color="?attr/colorPrimary"
+        android:state_enabled="false" />
+
+    <!-- روشن (شب): رنگ کاملِ تم -->
+    <item
+        android:color="?attr/colorPrimary"
+        android:state_checked="true" />
+
+    <!-- خاموش (روز): همان رنگ تم با شفافیت کم -->
+    <item
+        android:alpha="0.30"
+        android:color="?attr/colorPrimary" />
+</selector>
