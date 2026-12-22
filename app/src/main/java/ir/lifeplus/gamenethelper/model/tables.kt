@@ -149,6 +149,12 @@ data class StatisticItem(
     val FactureCount: Int
 )
 
+data class IntroSlide(
+    val title : String,
+    val imageRes : Int
+)
+
+
 //A class that converts a formatted string to a list and can also convert a list back to a formatted string
 class Converters {
     @TypeConverter
