@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -16,7 +17,7 @@
         android:backgroundTint="?attr/colorButtonNormal"
         android:clickable="true"
         android:focusable="true"
-        android:text="افزودن فاکتور"
+        android:text="@string/btn_add_facture"
         android:textSize="13sp"
         android:textColor="?attr/colorOnPrimary"
         android:fontFamily="@font/baloobhaijaan2_medium"

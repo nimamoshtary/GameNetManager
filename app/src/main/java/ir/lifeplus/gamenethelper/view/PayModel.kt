@@ -23,6 +23,9 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
     companion object {
         private const val ARG_ID = "arg_id"
 
+        //کلید نتیجه‌ای که PayModel بعد از پرداخت موفق برای FactureFragment می‌فرستد
+        const val REQUEST_PAY = "request_pay_facture"
+
         fun newInstance(itemId: Int): PayModel {
             val fragment = PayModel()
             val args = Bundle()
@@ -74,6 +77,10 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
         binding.btnCheckPay.setOnClickListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 presenter.PayFacture( arguments?.getInt(ARG_ID)!! ,Status )
+
+                //به فرگمنت فاکتور اطلاع داده می‌شود تا لیست رفرش شود؛
+                //هم وضعیت پرداخت درست دیده شود، هم پرداخت مجدد ممکن نباشد
+                parentFragmentManager.setFragmentResult(REQUEST_PAY, Bundle())
 
                 dismiss()
             }

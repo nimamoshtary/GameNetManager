@@ -56,6 +56,14 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
             presenter.OnAtttach(this@FactureFragment, view)
         }
 
+        //رفرش لیست فاکتورها بعد از پرداخت در PayModel؛ هم وضعیت پرداخت درست نمایش داده می‌شود
+        //و هم چون آیتم از نو خوانده می‌شود، امکان پرداخت مجدد یک فاکتور از بین می‌رود
+        parentFragmentManager.setFragmentResultListener(PayModel.REQUEST_PAY, viewLifecycleOwner) { _, _ ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                presenter.RefreshFactures()
+            }
+        }
+
         val SDF = SimpleDateFormat( "HH:mm", Locale("en", "IR") ).format( Date() )
 
         //Show DialogFacture...

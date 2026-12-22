@@ -47,6 +47,9 @@ interface ContractPV {
 
         fun ShowPayModel(item: FactureItem)
 
+        //بروزرسانی لیست فاکتورهای امروز (مثلاً بعد از پرداخت شدن یک فاکتور در PayModel)
+        suspend fun RefreshFactures()
+
         fun BetweenTimeCalculator(startTime: String, endTime: String):Double
 
         suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int) :Long

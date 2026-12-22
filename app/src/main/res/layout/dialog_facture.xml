@@ -12,7 +12,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="18dp"
         android:layout_marginTop="12dp"
-        android:text="ثبت فاکتور"
+        android:text="@string/facture_dialog_title"
         android:textColor="#FFFFFF"
         android:textSize="20dp"
         android:fontFamily="@font/baloobhaijaan2_bold"
@@ -25,7 +25,7 @@
         android:layout_height="50dp"
         android:layout_marginTop="50dp"
         android:layout_marginEnd="35dp"
-        android:hint="ساعت شروع:"
+        android:hint="@string/facture_dialog_start_time_hint"
         android:textColorHint="@color/white"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -46,7 +46,7 @@
         android:layout_width="130dp"
         android:layout_height="48dp"
         android:layout_marginStart="35dp"
-        android:hint="ساعت پایان:"
+        android:hint="@string/facture_dialog_end_time_hint"
         android:textColorHint="@color/white"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/edt_StartTime"
@@ -79,7 +79,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="15dp"
-            android:text="مشتری ناشناس"
+            android:text="@string/facture_dialog_anonymous"
             android:textColor="@color/white"
             android:fontFamily="@font/baloobhaijaan2_medium"/>
 
@@ -88,7 +88,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            android:text="انتخاب مشتری"
+            android:text="@string/facture_dialog_choose_customer"
             android:textColor="@color/white"
             android:fontFamily="@font/baloobhaijaan2_medium"/>
 
@@ -100,7 +100,7 @@
         android:layout_height="55dp"
         android:layout_marginTop="3dp"
         android:padding="0dp"
-        android:hint="انتخاب اپراتور..."
+        android:hint="@string/facture_dialog_operator_hint"
         android:textColorHint="@color/white"
         app:endIconTint="@color/white"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
@@ -113,6 +113,7 @@
             android:background="@drawable/shape_edittext"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:textSize="9dp"
+            android:textColor="@color/white"
             android:inputType="none" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -121,7 +122,7 @@
         android:layout_width="125dp"
         android:layout_height="48dp"
         android:layout_marginTop="12dp"
-        android:hint="تعداد نفرات:"
+        android:hint="@string/facture_dialog_player_count_hint"
         android:textColorHint="@color/white"
         app:layout_constraintStart_toStartOf="@+id/AC_Operator"
         app:layout_constraintTop_toBottomOf="@+id/AC_Operator">
@@ -145,7 +146,7 @@
         android:layout_marginStart="3dp"
         android:layout_marginEnd="35dp"
         android:padding="0dp"
-        android:hint="انتخاب مشتری..."
+        android:hint="@string/facture_dialog_choose_customer_hint"
         android:textColorHint="@color/white"
         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
         app:layout_constraintTop_toTopOf="@+id/AC_Operator"
@@ -158,6 +159,7 @@
             android:background="@drawable/shape_edittext"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:textSize="9dp"
+            android:textColor="@color/white"
             android:inputType="none" />
     </com.google.android.material.textfield.TextInputLayout>
 
@@ -184,7 +186,7 @@
         android:layout_marginTop="6dp"
         android:layout_marginEnd="-40dp"
         android:ems="10"
-        android:hint="میزان توقف:"
+        android:hint="@string/facture_dialog_paused_time_hint"
         android:textSize="14sp"
         app:layout_constraintStart_toStartOf="@+id/edt_EndTime"
         app:layout_constraintTop_toBottomOf="@+id/edt_StartTime" >
@@ -201,7 +203,7 @@
         android:layout_height="48dp"
         android:layout_marginStart="8dp"
         android:ems="10"
-        android:hint="توضیحات:"
+        android:hint="@string/facture_dialog_sub_hint"
         android:textSize="14sp"
         app:layout_constraintStart_toEndOf="@+id/edt_PausedTime"
         app:layout_constraintTop_toTopOf="@+id/edt_PausedTime" >
@@ -217,7 +219,7 @@
         android:layout_width="125dp"
         android:layout_height="48dp"
         android:layout_marginTop="13dp"
-        android:hint="بازی ها:"
+        android:hint="@string/facture_dialog_games_hint"
         android:textColorHint="@color/white"
         app:layout_constraintStart_toStartOf="@+id/edt_PlayerCount"
         app:layout_constraintTop_toBottomOf="@+id/edt_PlayerCount" >
@@ -239,7 +241,7 @@
         android:padding="0dp"
         android:background="?attr/colorButtonNormal"
         android:gravity="center"
-        android:text="ثبت"
+        android:text="@string/btn_submit"
         android:textColor="@color/white"
         android:fontFamily="@font/baloobhaijaan2_medium"
         app:layout_constraintEnd_toEndOf="parent"

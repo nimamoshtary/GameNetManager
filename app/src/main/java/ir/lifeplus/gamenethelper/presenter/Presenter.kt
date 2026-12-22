@@ -313,6 +313,19 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
     }
 
+    //بروزرسانی لیست فاکتورهای امروز؛ بعد از پرداخت در PayModel صدا زده می‌شود تا
+    //وضعیت فاکتور پرداخت‌شده در لیست به‌روز شود و امکان پرداخت مجدد برداشته شود
+    @SuppressLint("SimpleDateFormat")
+    override suspend fun RefreshFactures() {
+
+        if (View == null || tableFacture == null) return
+
+        val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date()).toString()
+
+        View!!.Run( tableFacture!!.getFacturesByDate(SDF) )
+
+    }
+
     //Add the customer of the latest factor to the temporary list and Change the customer’s status to online and add to their attendance count and display this customer to view
     override suspend fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding) {
 
@@ -692,6 +705,25 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
     override suspend fun PayFacture(itemId: Int, Status: String) {
         //Note: اگر آمار و فرایند حسابداری به حالت پرداخت(نقدی-اعتباری) نیاز داشت، از Status استفاده کن
 
+        //جلوگیری از پرداخت تکراری: وضعیت لحظه‌ای فاکتور و اپراتور آن از دیتابیس خوانده می‌شود،
+        //چون شیء نگه‌داشته‌شده در OnAttach ممکن است کهنه شده باشد (مثلاً بعد از یک پرداخت موفق)
+        val LatestFacture = tableFacture!!.getFactureById(itemId)
+        if (LatestFacture == null) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (LatestFacture.PayedPrice >= LatestFacture.Price) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_paid_before), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val LatestOperator = tableOperator!!.getOperatorByName(LatestFacture.Operator)
+        if (LatestOperator == null) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_operator_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
+        PayingFacture = LatestFacture
+        PayingOperator = LatestOperator
+
         val Date = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
         val Time = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
@@ -715,14 +747,21 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
         //Retrieve the Data of each individual customer in this Facture and update their profile
         var PriceWithplayer = 0
         val Players = extractPlayerNames(PayingFacture!!.Players, PayingFacture!!.PlayerCount)
-        if( Players.isNullOrEmpty() == false){
+        //فقط وقتی درآمد مشتریان ثابت ثبت می‌شود که حداقل یک بازیکن واقعی وجود داشته باشد؛
+        //فاکتور مشتری ناشناس نباید جزو درآمد مشتریان ثابت حساب شود
+        if( Players.isNotEmpty() ){
 
             PriceWithplayer = PayingFacture!!.Price
+
+            //مبلغ فاکتور بین بازیکنان تقسیم می‌شود؛ اگر تعداد اسم‌ها از PlayerCount بیشتر بود
+            //(ثبت اشتباه تعداد بازیکن) از تعداد واقعی اسم‌ها استفاده می‌شود تا سهم هر بازیکن
+            //بیش از سهم واقعی‌اش نشود. ضریب 1 هم جلوی تقسیم بر صفر را می‌گیرد
+            val PlayerDivisor = maxOf(PayingFacture!!.PlayerCount, Players.size, 1)
 
             Players.forEach { player ->
 
                 var Player = tablePlayer!!.getPlayerByName(player) ?: return@forEach
-                val PricePerPlayer = PayingFacture!!.Price / PayingFacture!!.PlayerCount
+                val PricePerPlayer = PayingFacture!!.Price / PlayerDivisor
 
                 val updatedPlayer = Player.copy(
                     PayedPrice = Player.PayedPrice + PricePerPlayer,
@@ -739,9 +778,12 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
             val Static = StatisticItem(
                 date = Date,
-                Pricereceived = PayingFacture!!.PayedPrice,
+                //PayedPrice مقدار قدیمی شیء (معمولاً 0) است چون PayFacture روی یک copy اضافه کرده؛
+                //مبلغ واقعی همین Price است
+                Pricereceived = PayingFacture!!.Price,
                 PlayerCount = PayingFacture!!.PlayerCount,
-                TimePlayed = PayingFacture!!.PlayedTimeH.toInt(),
+                //PlayedTimeH مقدار اعشاری مثل «0.5» دارد؛ toInt() روی آن NumberFormatException می‌دهد
+                TimePlayed = PayingFacture!!.PlayedTimeH.toDouble().toInt(),
                 PriceSpent = 0,
                 PriceWithPlayer = PriceWithplayer,
                 FactureCount = 1
@@ -767,15 +809,15 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
     override fun extractPlayerNames(raw: String?, count: Int): List<String> {
 
         if (raw == null) return emptyList()
-        return if (count >= 2) {
 
-            Converters().toList(raw.toString())
-
-        } else {
-
-            listOf(raw.toString())
-
-        }
+        //نام‌ها با جداکنندهٔ «,» در FactureItem.Players ذخیره می‌شوند؛ تعداد واقعی از خودِ رشته
+        //خوانده می‌شود نه از PlayerCount، تا اگر کاربر تعداد بازیکن را اشتباه وارد کرد نام‌ها
+        //به «A,B» تبدیل نشوند و پیدا کردن بازیکن در دیتابیس شکست نخورد.
+        //مورد count برای سازگاری با قرارداد قبلی نگه داشته شده و دیگر استفاده نمی‌شود.
+        return Converters().toList(raw)
+            .map { it.trim() }
+            //ورودی‌های خالی حذف می‌شوند تا فاکتور مشتری ناشناس (رشتهٔ خالی) لیست بازیکن نسازد
+            .filter { it.isNotEmpty() }
 
     }
 
