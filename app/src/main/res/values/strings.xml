@@ -1,3 +1,158 @@
 <resources>
     <string name="app_name">گیم سنتر هوشمند</string>
+
+    <!--    Intro    -->
+    <string name="intro_title"> به اتوماسیون هوشمند گیم سنترز خوش اومدی </string>
+    <string name="intro_subtitle"> بردگیم، گیمنت، بیلیارد، بولینگ و هر نوع سالن اجاره ای رو هوشمندانه مدیریت کن </string>
+    <string name="intro_bullet_fast_entry"> ثبت درآمد و فاکتورسازی سریع </string>
+    <string name="intro_bullet_reports"> گزارش و آمار های روزانه دقیق </string>
+    <string name="intro_bullet_offline"> فقط فعالسازی اولیه آنلاین و سپس آفلاین و بدون نشت اطلاعات کار می کند </string>
+    <string name="intro_dont_show"> دیگر نمایش نده </string>
+    <string name="intro_btn_later"> بعدا </string>
+    <string name="intro_btn_start"> ورود سریع </string>
+    <!-- Intro slides -->
+    <string name="intro_title_1">ثبت فاکتور سریع</string>
+    <string name="intro_sub_1">راحت‌ترین و سریع‌ترین راه برای ثبت فاکتور و محاسبهٔ زمان بازی و هزینه</string>
+
+    <string name="intro_title_2">مدیریت مشتریان</string>
+    <string name="intro_sub_2">ثبت ورود و خروج مشتریان، گزارش‌گیری و تاریخچهٔ بازی</string>
+
+    <string name="intro_title_3">گزارش و تسویه</string>
+    <string name="intro_sub_3">محاسبهٔ هزینهٔ قابل پرداخت و صدور فاکتور به‌سرعت</string>
+
+    <string name="btn_continue">ادامه</string>
+    <string name="btn_start">شروع</string>
+    <string name="skip_label">رد کردن</string>
+    <string name="skip_hint_text">برای رد کردن روی ضربدر بزن -></string>
+
+    <string name="intro_image_desc">تصویر معرفی</string>
+
+    <!--    splash-->
+    <string name="loading_default"> درحال آماده سازی . . . </string>
+    <string name="loading_msg1"> هر اول هفته فاکتور ها حذف میشن </string>
+    <string name="loading_msg2"> روی فاکتور نگه داری میتونی روش پرداختش رو انتخاب کنی </string>
+    <string name="loading_msg3"> تا اپراتور نسازی نمیتونی فاکتور بسازی </string>
+    <string name="loading_msg4"> میتونی بدون ثبت مشتری فاکتور بسازی </string>
+
+    <!--    Theme switch-->
+    <string name="theme_dialog_title">ظاهر برنامه</string>
+
+    <!--    دکمه‌های عمومی-->
+    <string name="btn_done">اتمام</string>
+    <string name="btn_submit">ثبت</string>
+    <string name="btn_confirm">تایید</string>
+    <string name="btn_cancel">لغو</string>
+    <string name="btn_yes">بله</string>
+    <string name="btn_no">خیر</string>
+    <string name="btn_next">بعدی</string>
+    <string name="btn_skip">رد کردن</string>
+    <string name="btn_retry">تلاش مجدد</string>
+    <string name="btn_exit">خروج</string>
+
+    <!--    واحدها-->
+    <string name="unit_toman">تومان</string>
+    <string name="unit_person">نفر</string>
+    <string name="unit_hour">ساعت</string>
+    <string name="unit_week">هفته</string>
+
+    <!--    دیالوگ افزودن پلیر-->
+    <string name="player_dialog_title">ثبت مشتری</string>
+    <string name="player_dialog_phone_hint">شماره تلفن * [نام کاربری]</string>
+    <string name="player_dialog_name_hint">نام و نام خانوادگی *</string>
+    <string name="player_dialog_password_hint">رمز عبور (اختیاری)</string>
+    <string name="player_dialog_inviter_label">کسی شما را دعوت کرده؟</string>
+    <string name="player_dialog_inviter_hint">شماره ی دعوت کننده</string>
+
+    <!--    دیالوگ ثبت فاکتور-->
+    <string name="facture_dialog_title">ثبت فاکتور</string>
+    <string name="facture_dialog_start_time_hint">ساعت شروع:</string>
+    <string name="facture_dialog_end_time_hint">ساعت پایان:</string>
+    <string name="facture_dialog_anonymous">مشتری ناشناس</string>
+    <string name="facture_dialog_choose_customer">انتخاب مشتری</string>
+    <string name="facture_dialog_choose_customer_hint">انتخاب مشتری...</string>
+    <string name="facture_dialog_operator_hint">انتخاب اپراتور...</string>
+    <string name="facture_dialog_player_count_hint">تعداد نفرات:</string>
+    <string name="facture_dialog_paused_time_hint">میزان توقف:</string>
+    <string name="facture_dialog_sub_hint">توضیحات:</string>
+    <string name="facture_dialog_games_hint">بازی ها:</string>
+
+    <!--    دیالوگ و بات‌شیت اپراتور-->
+    <string name="operator_name_hint">اسم نمایشی اپراتور</string>
+    <string name="operator_model_hint">انتخاب مدل اپراتور . . .</string>
+    <string name="operator_price_per_person_hint">قیمت ساعتی به ازای هر نفر</string>
+    <string name="operator_price_hourly_hint">قیمت ساعتی</string>
+    <string name="operator_add">افزودن اپراتور</string>
+
+    <!--    بات‌شیت پرداخت-->
+    <string name="pay_title">پرداخت فاکتور</string>
+    <string name="pay_cash">نقدی</string>
+    <string name="pay_credit">اعتباری</string>
+    <string name="pay_card_terminal">کارتخوان</string>
+    <string name="pay_cash_plus_card">نقدی+کارتخوان</string>
+    <string name="pay_confirm_cash">تایید پرداخت نقدی</string>
+    <string name="pay_confirm_credit">تایید پرداخت اعتباری</string>
+    <string name="pay_all_cost">کل هزینه</string>
+    <string name="pay_split_soon">دنگی (بزودی...)</string>
+    <string name="pay_amount_payable">مبلغ قابل پرداخت</string>
+    <string name="pay_confirm_cash_msg">آیا تایید میکنید که کل هزینه بصورت نقدی پرداخت شده؟</string>
+    <string name="pay_confirm_credit_msg">آیا تایید میکنید که کل هزینه بصورت کارتی و اعتباری پرداخت شده؟</string>
+    <string name="pay_add_attachment">افزودن فایل پیوست</string>
+    <string name="pay_cash_received_hint">مقدار نقدی دریافت شده:</string>
+    <string name="pay_credit_received_hint">مقدار اعتباری دریافت شده:</string>
+
+    <!--    صفحه اصلی (آمار)-->
+    <string name="home_report_title">گزارش وضعیت</string>
+    <string name="home_income">درآمد</string>
+    <string name="home_expenses">مخارج</string>
+    <string name="home_income_registered">(از مشتریان ثابت)</string>
+    <string name="home_customers_count">تعداد مشتریان</string>
+    <string name="home_factures_count">تعداد فاکتور</string>
+    <string name="home_operator_1">اپراتور 1</string>
+    <string name="home_operator_2">اپراتور 2</string>
+    <string name="home_operator_3">اپراتور 3</string>
+    <string name="home_comfortable_operator">راحت ترین اپراتور:</string>
+    <string name="home_popular_operator">محبوب ترین اپراتور:</string>
+    <string name="btn_manage_operators">مدیریت اپراتور ها</string>
+
+    <!--    دکمه‌های افزودن-->
+    <string name="btn_add_facture">افزودن فاکتور</string>
+    <string name="btn_add_player">افزودن گیمر</string>
+
+    <!--    راهنمای تور-->
+    <string name="tooltip_title">اینجا خونه ی کسب و کار شماست</string>
+    <string name="tooltip_desc">آمار و گزارش وضعیت امروز رو از اینجا میتونی ببینی</string>
+
+    <!--    آیتم‌های لیست-->
+    <string name="item_player_name">اسم پلیر</string>
+    <string name="item_operator_name">اسم اپراتور</string>
+    <string name="item_facture_first_player">اسم گیمر اول</string>
+    <string name="item_facture_games">پیس، فیفا، کانتر</string>
+    <string name="item_facture_players">نیما مشتری، رضا پورمهدی، مجتبی کیانی</string>
+    <string name="item_facture_unpaid">پرداخت نشده</string>
+
+    <!--    پیام‌های خطای فاکتور-->
+    <string name="facture_created_success">فاکتور با موفقیت ساخته شد</string>
+    <string name="error_facture_missing_inputs">زمان شروع یا اسم اپراتور را وارد نکردید!</string>
+    <string name="facture_new_customer">مشتری جدید</string>
+
+    <!--    پیام‌های خطای پرداخت-->
+    <string name="error_facture_already_paid">فاکتور پرداخت شده است</string>
+    <string name="error_facture_not_found">فاکتور پیدا نشد</string>
+    <string name="error_facture_paid_before">فاکتور قبلاً پرداخت شده است</string>
+    <string name="error_facture_operator_not_found">اپراتور این فاکتور پیدا نشد</string>
+
+    <!--    پیام‌های خطای پلیر و اپراتور-->
+    <string name="error_player_not_found">بازیکن پیدا نشد</string>
+    <string name="error_operator_not_found">اپراتور پیدا نشد</string>
+    <string name="error_fill_required_fields">لطفاً فیلدهای ضروری را پر کنید!</string>
+    <string name="error_phone_digits_only">شماره تلفن فقط باید شامل عدد باشد!</string>
+    <string name="error_phone_length_11">شماره تلفن باید دقیقاً ۱۱ رقم باشد؛ کمتر یا بیشتر از آن پذیرفته نمی‌شود!</string>
+    <string name="error_price_not_entered">شما قیمت را وارد نکردید</string>
+    <string name="error_all_prices_not_entered">شما همه‌ی قیمت‌ها را وارد نکردید</string>
+    <string name="error_operator_model_not_selected">شما مدل اپراتور را انتخاب نکردید</string>
+
+    <!--    دیالوگ نیاز به اینترنت-->
+    <string name="dialog_no_internet_title">نیاز به اینترنت</string>
+    <string name="dialog_no_internet_message">برای ثبت ساعت دستگاه و فعال‌سازی اولیه، لطفاً به اینترنت متصل شوید. بعد از این مرحله، اپ به صورت آفلاین کار خواهد کرد.</string>
+
 </resources>

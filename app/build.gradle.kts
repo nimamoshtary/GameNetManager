@@ -1,7 +1,17 @@
+import java.util.Properties
+
+val localPropsFile = rootProject.file("local.properties")
+val localProps = Properties()
+if( localPropsFile.exists() ) {
+    localProps.load( localPropsFile.inputStream() )
+}
+val telegramToken: String = localProps.getProperty("TELEGRAM_BOT_TOKEN", "")
+val telegramChat: String = localProps.getProperty("TELEGRAM_CHAT_ID", "")
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("kotlin-kapt")
+    id("com.google.devtools.ksp")
 }
 
 android {
@@ -10,14 +20,18 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 
     defaultConfig {
         applicationId = "ir.lifeplus.gamenethelper"
         minSdk = 23
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.1.0"
+
+        buildConfigField("String", "TELEGRAM_BOT_TOKEN", "\"$telegramToken\"")
+        buildConfigField("String", "TELEGRAM_CHAT_ID", "\"$telegramChat\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -25,7 +39,8 @@ android {
     buildTypes {
 
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -43,24 +58,29 @@ android {
 }
 
 dependencies {
+    implementation("androidx.activity:activity-ktx:1.8.0")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("com.google.android.material:material:1.13.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.1.10")
-    implementation("androidx.xr.runtime:runtime:1.0.0-alpha05")
     implementation("androidx.fragment:fragment-ktx:1.8.9")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
-    //===> Gson
-    implementation("com.google.code.gson:gson:2.8.8")
+
+    // OkHttp
+    implementation("com.squareup.okhttp3:okhttp:4.11.0")
+
+    // Coroutines
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    // Lottie for animations
+    implementation("com.airbnb.android:lottie:5.2.0")
+
+    //===> Room
     implementation("androidx.room:room-runtime:2.7.1")
-    //noinspection KaptUsageInsteadOfKsp
-    kapt("androidx.room:room-compiler:2.7.1")
-    //===> SparkChart
-    implementation("com.robinhood.spark:spark:1.2.0")
+    implementation("androidx.room:room-ktx:2.7.1")
+    ksp("androidx.room:room-compiler:2.7.1")
     //===> MPChart
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
 }
