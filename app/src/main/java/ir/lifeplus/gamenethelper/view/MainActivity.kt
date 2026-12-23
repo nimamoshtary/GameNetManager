@@ -13,14 +13,17 @@ import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 import ir.lifeplus.gamenethelper.view.utils.ThemeHelper
 
 //Activity connected to the activity_main.xml layout
+//Activity اصلی که به activity_main.xml وصل است: میزبان فرگمنت‌ها، ناوبری پایین و سوییچ تم
 class MainActivity : AppCompatActivity() , ContractPV.View {
 
     companion object {
+        // Background gradient angle (degrees; direction the colours progress from start to end).
         // زاویهٔ گرادیان پس‌زمینه (درجه؛ جهت پیشروی رنگ از ابتدا به انتها)
         const val MAIN_GRADIENT_ANGLE = 225.0
     }
 
     //Connecting the activity to the layout (View) and the presenter (and then the model)
+    //اتصال Activity به لیوت (View) و سپس به پرزنتر (و از طریق آن به مدل)
     lateinit var binding : ActivityMainBinding
     lateinit var presenter : ContractPV.Presenter
 
@@ -32,8 +35,13 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
         presenter = Presenter()
 
         //Attach the presenter in order to start the process of displaying the contents of this activity in the view
+        //وصل کردن پرزنتر تا نمایش محتوای این Activity در View شروع شود
+        // (the presenter immediately runs HomeFragment through Run()).
+        //(پرزنتر بلافاصله از طریق Run() فرگمنت HomeFragment را نمایش می‌دهد.)
         presenter.OnAtttach(this)
 
+        //Reads a theme attribute (e.g. colorPrimaryVariant) as a concrete colour for the gradient.
+        //مقدار یک attribute تم (مثل colorPrimaryVariant) را به‌صورت رنگ واقعی برای گرادیان می‌خواند.
         fun getIntColor(attResId :Int): Int {
             val tA = this.theme.obtainStyledAttributes(intArrayOf(attResId))
             return try {
@@ -44,6 +52,10 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
         }
 
         // گرادیان پس‌زمینه با رنگ‌های تم؛ با روز/شب عوض می‌شود و با تغییر اندازه دوباره رندر می‌شود
+        // Screen background gradient built from theme colours; it follows day/night mode and
+        // re-renders on size changes because it is a Drawable, not a Bitmap.
+        // پس‌زمینه از رنگ‌های تم ساخته می‌شود؛ با روز/شب عوض می‌شود و چون Drawable است
+        // (نه Bitmap) با تغییر اندازه دوباره رندر می‌شود.
         val backgroundColor = getIntColor(com.google.android.material.R.attr.colorPrimaryVariant)
         val middleColor = getColor(R.color.main_gradient_mid)
         val ColorTop = getIntColor(com.google.android.material.R.attr.colorSecondary)
@@ -54,14 +66,22 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
         )
 
         //Setting the default navigation and connecting navigation items to their corresponding fragments for display
+        //تنظیم ناوبری پیش‌فرض و اتصال آیتم‌های ناوبری به فرگمنت‌های مربوطه
         binding.apply {
 
             // سوییچ تم: روشن/تاریک — بدون دیالوگ، مستقیم تم را عوض می‌کند
+            // Theme switch: light/dark — no dialog, it applies the mode immediately.
+            // Initial state comes from the current configuration; ThemeHelper persists the choice.
+            // حالت اولیه از پیکربندی فعلی می‌آید و ThemeHelper انتخاب را ذخیره می‌کند.
             switchTheme.isChecked = isNightMode()
             switchTheme.setOnCheckedChangeListener { _, isChecked ->
                 ThemeHelper.setMode(this@MainActivity, if (isChecked) ThemeHelper.MODE_NIGHT else ThemeHelper.MODE_DAY)
             }
 
+            //Start on the Home tab and swap fragments on every selection.
+            //شروع روی تب Home؛ با هر انتخاب، فرگمنت جایگزین قبلی می‌شود.
+            //Home shows ToolBar (with the theme switch); the other screens show ToolBar2.
+            //خانه ToolBar (با سوییچ تم) را نشان می‌دهد؛ بقیهٔ صفحه‌ها ToolBar2 را.
             navigationBottom.selectedItemId = R.id.nb_Home
             navigationBottom.setOnItemSelectedListener {
 
@@ -90,11 +110,16 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
     }
 
     // آیا حالت فعلی تم شب است؟
+    // Is the current configuration in night mode? (used to set the switch position)
+    // آیا پیکربندی فعلی در حالت شب است؟ (برای تنظیم موقعیت سوییچ)
     private fun isNightMode(): Boolean =
         (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
     // Displaying the requested fragment inside the FrameLayout
+    // نمایش فرگمنت خواسته‌شده داخل FrameLayout
+    // Every replace() creates a fresh fragment, so onViewCreated runs again and data is re-read.
+    // هر replace() یک فرگمنت تازه می‌سازد، پس دوباره خوانده می‌شود.
     override fun Run(Fragment: Fragment) {
 
         supportFragmentManager.beginTransaction().apply {
@@ -103,10 +128,12 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
         }
 
         // لیوت‌های فیلتر/سورت (ap1) فعلاً نمایش داده نمی‌شوند؛ بعداً در موردشان تصمیم گرفته می‌شود
+        // The filter/sort layouts (ap1) are hidden for now; a decision about them comes later.
 
     }
 
     //Detaching and disconnecting from the presenter, and restarting the data stored in presenter
+    //جدا شدن از پرزنتر و پاک شدن داده‌های نگه‌داشته‌شده در آن
     override fun onDestroy() {
         super.onDestroy()
 

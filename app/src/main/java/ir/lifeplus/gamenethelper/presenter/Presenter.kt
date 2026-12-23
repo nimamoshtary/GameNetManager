@@ -36,17 +36,20 @@ import java.util.Date
 import java.util.Locale
 
 //Main Activity Presenter
+//پرزنتر اصلی MainActivity
 class Presenter : ContractPV.Presenter{
 
     var View :ContractPV.View?=null
 
     //Launching the Activity and Setting the HomeFragment
+    //راه‌اندازی Activity و نمایش HomeFragment
     override fun OnAtttach(view:ContractPV.View){
         View = view
         View!!.Run(HomeFragment())
     }
 
     //Detaching an activity
+    //جدا شدن (detach) Activity
     override fun OnDetach() {
         View = null
     }
@@ -54,6 +57,7 @@ class Presenter : ContractPV.Presenter{
 }
 
 //HomeFragment Presenter
+//پرزنتر HomeFragment
 class HomePresenter :ContractPV.HomePresenter{
 
     var View :ContractPV.HomeView ?=null
@@ -66,6 +70,7 @@ class HomePresenter :ContractPV.HomePresenter{
     var TodaysStatistic :StatisticItem ?=null
 
     //Attach home fragment, store view context, arrange and calculate daily statistics, and send them to the view for display
+    //وصل کردن فرگمنت خانه، ذخیرهٔ context نما، محاسبهٔ آمار روزانه و فرستادن آن به نما برای نمایش
     @SuppressLint("NewApi")
     override suspend fun OnAttach(view: ContractPV.HomeView, views: View) {
 
@@ -80,17 +85,25 @@ class HomePresenter :ContractPV.HomePresenter{
         val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
 
         //Check if it is Saturday or not
+        //بررسی اینکه امروز شنبه هست یا نه
         val todayIsSaturday = LocalDate.now().dayOfWeek == DayOfWeek.SATURDAY
 
         //اپراتورها و فاکتورها در یک تراکنش اتمیک ریست می‌شوند تا وسط کار دیتای نیمه‌کاره نماند
+        //Operators and factures are reset inside one atomic transaction so a crash can never
+        //leave half-reset data behind.
         db.withTransaction {
 
             //If it is Saturday or 7 days have passed since the last operator statistics reset, all operator statistics will be reset
+            //اگر شنبه باشد یا ۷ روز از آخرین صفر شدن آمار اپراتور گذشته باشد، آمار همهٔ اپراتورها صفر می‌شود
             //پاکسازی فاکتورها فقط یک بار و بعد از حلقه انجام می‌شود (قبلاً داخل حلقه و به تعداد اپراتورهای مستعد ریست تکرار می‌شد)
+            //Facture cleanup runs only once after the loop (it used to run inside the loop,
+            //once per operator that needed a reset).
             var needsFactureReset = false
             tableOperator!!.getAllOperator().forEach { operator ->
 
                 //lastcleanup از نوع String? است؛ اگر خالی یا خراب باشد به‌جای کرش، از امروز شروع می‌شود
+                //lastcleanup is String?; when it is empty or unparsable the reset starts from
+                //today instead of crashing.
                 val lastCleanup = try {
                     operator.lastcleanup?.let { LocalDate.parse(it) }
                 } catch (e: Exception) {
@@ -98,6 +111,8 @@ class HomePresenter :ContractPV.HomePresenter{
                 }
 
                 var updatedOperator = operator
+                //Three reset paths: never cleaned yet / Saturday (weekly) / 7 days elapsed.
+                //سه مسیر ریست: هرگز پاک نشده / شنبه (هفتگی) / گذشتن ۷ روز.
                 if ( lastCleanup == null ) {
 
                     updatedOperator = operator.copy(
@@ -145,6 +160,8 @@ class HomePresenter :ContractPV.HomePresenter{
             }
 
             //حذف همهٔ فاکتورها: فقط یک بار در هر چرخهٔ هفتگی، حتی اگر چند اپراتور هم‌زمان مستعد ریست باشند
+            //Delete all factures: only once per weekly cycle, even if several operators needed
+            //a reset at the same time.
             if ( needsFactureReset ) {
                 tableFacture!!.reset()
             }
@@ -152,12 +169,14 @@ class HomePresenter :ContractPV.HomePresenter{
         }
 
         //If statistics for today are recorded, they will be stored in TodayStatistic, otherwise an empty data entry for today will be created in the table
+        //اگر آمار امروز قبلاً ثبت شده باشد در TodaysStatistic ذخیره می‌شود؛ وگرنه یک ردیف صفر برای امروز ساخته و insert می‌شود
         TodaysStatistic = tableStatic!!.getStatisticByDate(SDF)
             ?: StatisticItem(date = SDF, 0, 0, 0, 0, 0, 0).also {
                 tableStatic!!.insert(it)
             }
 
         //Operators are sorted by the longest playtime by players and the highest number of players using them, then delivered to the view for display
+        //اپراتورها بر اساس بیشترین ساعت بازی و بیشترین تعداد بازیکن مرتب و به نما تحویل داده می‌شوند
         val popularOperators = Repository(tableOperator!!).getXSortByX("Operator", "CountPlayer")
         val mostCountPlayers = Repository(tableOperator!!).getXSortByX("CountPlayer", "CountPlayer")
         val comfortableOperators = Repository(tableOperator!!).getXSortByX("Operator", "TimePlayed")
@@ -168,8 +187,11 @@ class HomePresenter :ContractPV.HomePresenter{
     }
 
     //Receive and calculate the data needed for the revenue pie chart
+    //دریافت و محاسبهٔ داده‌های لازم برای نمودار دایره‌ای درآمد
     override fun GetChart() {
 
+        //Uses TodaysStatistic filled in OnAttach (no extra DB read here).
+        //از TodaysStatistic پرشده در OnAttach استفاده می‌کند (اینجا خواندن دیگری از DB نیست).
         val TodaysIncome = TodaysStatistic!!.Pricereceived
         var RegisteredCustomerIncome = TodaysStatistic!!.PriceWithPlayer
         var UnregisteredCustomerIncome = TodaysIncome - RegisteredCustomerIncome
@@ -178,6 +200,8 @@ class HomePresenter :ContractPV.HomePresenter{
         var TodaysLoss = 0
 
         //If profit is negative, meaning the center is in loss, revenue is calculated as zero and the absolute value of profit is stored in the variable **TodayLoss** so that it is shown in red on the chart
+        //اگر سود منفی باشد یعنی مرکز زیان دارد؛ درآمد صفر حساب می‌شود و مقدار سود در **TodaysLoss**
+        //می‌نشیند تا به‌صورت قرمز روی نمودار دیده شود
         if (TodaysProfit < 0) {
 
             UnregisteredCustomerIncome = 0
@@ -188,17 +212,26 @@ class HomePresenter :ContractPV.HomePresenter{
         }
 
         //Input statistics list for the pie chart. Build and design the pie chart dataset and send it to the view
+        //فهرست داده‌های نمودار دایره‌ای؛ ساخت و طراحی dataset و فرستادن آن به نما
         val entries = listOf(
             //Revenue from unfamiliar customers (in blue)
+            //درآمد از مشتریان ناشناس (آبی)
             PieEntry(UnregisteredCustomerIncome.toFloat()),
             //Amount of expenses (in white)
+            //مبلغ هزینه‌ها (سفید)
             PieEntry(TodaysExpenses.toFloat()),
             //Revenue from regular customers (in sky blue)
+            //درآمد از مشتریان ثابت (آبی آسمانی)
             PieEntry(RegisteredCustomerIncome.toFloat()),
             //Amount of loss of the center (in red)
+            //مبلغ زیان مرکز (قرمز)
             PieEntry(TodaysLoss.toFloat())
         )
+        //Label in the centre of the pie = today's profit.
+        //برچسب وسط نمودار = سود امروز.
         val dataSet = PieDataSet(entries, "$TodaysProfit")
+        //Colours must stay in the same order as the entries above.
+        //رنگ‌ها باید دقیقاً به ترتیب entryهای بالا بمانند.
         dataSet.colors = listOf(
             Color.parseColor("#0E5EC2"),
             Color.parseColor("#C7E4FF"),
@@ -214,6 +247,7 @@ class HomePresenter :ContractPV.HomePresenter{
     }
 
     //Detaching an Fragment
+    //جدا شدن از فرگمنت و آزاد کردن همهٔ نگهدارنده‌ها (پیشگیری از نشتی)
     override fun OnDetach() {
 
         View = null
@@ -230,6 +264,7 @@ class HomePresenter :ContractPV.HomePresenter{
 }
 
 //PlayerFragment Presenter
+//پرزنتر فرگمنت بازیکنان
 class PlayerPresenter : ContractPV.PlayerPresenter {
 
     var View :ContractPV.PlayerView ?=null
@@ -238,6 +273,7 @@ class PlayerPresenter : ContractPV.PlayerPresenter {
     var tablePlayer :PlayerDao ?=null
 
     //Attach Player Fragment, store view context, get data and send them to the view for display
+    //وصل کردن فرگمنت بازیکن، ذخیرهٔ context نما، خواندن داده‌ها و فرستادنشان به نما
     override suspend fun OnAtttach(view: ContractPV.PlayerView, views: View) {
 
         View = view
@@ -248,14 +284,18 @@ class PlayerPresenter : ContractPV.PlayerPresenter {
     }
 
     //Insert or Update the received player information to the player table
+    //درج یا به‌روزرسانی اطلاعات بازیکن دریافت‌شده در جدول بازیکنان (insert با REPLACE)
     override suspend fun AddPlayer(item :PlayerItem) {
 
         tablePlayer!!.insert(item)
+        //Reload the list so the new player appears immediately without leaving the screen.
+        //خواندن دوبارهٔ لیست تا بازیکن جدید فوری دیده شود و نیازی به خروج از صفحه نباشد.
         View!!.Run(tablePlayer!!.getAllPlayer())
 
     }
 
     //Detaching an Fragment
+    //جدا شدن از فرگمنت و پاک کردن View و DAO
     override fun OnDetach() {
 
         View = null
@@ -267,6 +307,7 @@ class PlayerPresenter : ContractPV.PlayerPresenter {
 }
 
 //FactureFragment Presenter
+//پرزنتر فرگمنت فاکتور (بزرگ‌ترین پرزنتر اپ)
 class FacturePresenter : ContractPV.FacturePresenter {
 
     var View :ContractPV.FactureView?=null
@@ -277,12 +318,17 @@ class FacturePresenter : ContractPV.FacturePresenter {
     var tableOperator :OperatorDao?=null
     var tableStatic :StatisticDao?=null
 
+    //Temporary list of names/players chosen for the invoice currently being created.
+    //فهرست موقت نام‌ها/بازیکنان انتخاب‌شده برای فاکتوری که در حال ساخت است.
     private val playerNameList = mutableListOf<String>()
     private val playersList = arrayListOf<PlayerItem>()
 
     //رنگ اپراتورها یک‌بار هنگام attach از دیتابیس خوانده می‌شود تا در هر bind آیتم به DB مراجعه نشود
+    //Operator colours are read once at attach so no row bind ever hits the database again.
     private var operatorColors: Map<String, Int> = emptyMap()
 
+    //Colour per stored Model data key ("بردگیم" / "کنسول"); unknown key -> white.
+    //رنگ بر اساس کلید ذخیره‌شدهٔ Model («بردگیم» یا «کنسول»)؛ کلید ناشناخته → سفید.
     private fun colorForModel(model: String?): Int = when (model) {
 
         "بردگیم" -> Color.parseColor("#D97614")
@@ -292,6 +338,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Attach Facture Fragment, store view context, get data and send them to the view for display
+    //وصل کردن فرگمنت فاکتور، ذخیرهٔ context نما، خواندن فاکتورهای امروز و رنگ اپراتورها و فرستادن به نما
     @SuppressLint("SimpleDateFormat")
     override suspend fun OnAtttach(view: ContractPV.FactureView, views: View) {
 
@@ -309,12 +356,16 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date()).toString()
 
+        //Only today's factures are listed (the weekly reset deletes older rows).
+        //فقط فاکتورهای امروز نمایش داده می‌شوند (ریست هفتگی ردیف‌های قدیمی را حذف می‌کند).
         View!!.Run( tableFacture!!.getFacturesByDate(SDF) )
 
     }
 
     //بروزرسانی لیست فاکتورهای امروز؛ بعد از پرداخت در PayModel صدا زده می‌شود تا
     //وضعیت فاکتور پرداخت‌شده در لیست به‌روز شود و امکان پرداخت مجدد برداشته شود
+    //Refresh today's invoice list; called after a payment in PayModel so the paid state
+    //appears and the same facture cannot be paid again.
     @SuppressLint("SimpleDateFormat")
     override suspend fun RefreshFactures() {
 
@@ -327,8 +378,11 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Add the customer of the latest factor to the temporary list and Change the customer’s status to online and add to their attendance count and display this customer to view
+    //افزودن مشتری فاکتور به لیست موقت، روشن کردن وضعیت حضور، افزودن به شمارندهٔ حضور و نمایش در نما
     override suspend fun AddPlayerToList(playerName: String, viewd: DialogFactureBinding) {
 
+        //Room returns null when no player has that name -> toast instead of a crash.
+        //اگر بازیکنی با آن نام نباشد Room null برمی‌گرداند → toast به‌جای کرش.
         val playerItem = tablePlayer!!.getPlayerByName(playerName)
         if (playerItem == null) {
             Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_player_not_found), Toast.LENGTH_SHORT).show()
@@ -350,10 +404,14 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Get the dialog view, extract the entered information from the dialog widgets, and build the factor based on this information
+    //گرفتن نما، خواندن اطلاعات واردشده از فیلدهای دیالوگ و ساخت فاکتور بر اساس آن‌ها
     @SuppressLint("SimpleDateFormat")
     override suspend fun AddNewFacture(viewd: DialogFactureBinding) {
         //Note: Getting the list of information from the view instead of taking the view itself is better.
+        //بهتر است به‌جای خودِ نما، لیست اطلاعات از نما گرفته شود.
 
+        //Read the raw dialog values first; the operator lookup (nullable) follows.
+        //اول مقادیر خام دیالوگ خوانده می‌شوند؛ بلافاصله بعد جستجوی اپراتور (nullable) می‌آید.
         val StartTime = viewd.edtStartTime.editText!!.text.toString()
         var EndTime :String? = viewd.edtEndTime.editText?.text.toString()
         var PlayerCount = viewd.edtPlayerCount.editText!!.text.toString().toInt()
@@ -365,8 +423,10 @@ class FacturePresenter : ContractPV.FacturePresenter {
             return
         }
         //Convert the formatted string to an array list
+        //تبدیل رشتهٔ جداشده با کاما به لیست نام‌ها
         val Players = Converters().fromList(playerNameList.toList())
         //Convert the entered paused minutes from the view `edtPausedTime` to hours in the Double data type, if it is not empty or null (only with two decimal places)
+        //تبدیل دقیقه‌های مکث واردشده به ساعت (نوع Double، حداکثر دو رقم اعشار)؛ اگر خالی بود "0"
         val PausedTime = if( viewd.edtPausedTime.editText!!.text.isNullOrEmpty() )  "0"  else  String.format(Locale.US,"%.2f", viewd.edtPausedTime.editText!!.text.toString().toDouble()/60.00)
 
         val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date() ).toString()
@@ -376,9 +436,11 @@ class FacturePresenter : ContractPV.FacturePresenter {
         var Price :Int = 0
 
         //If the end time of the factor is not entered, the factor will be created in the "running" state, and the played time and cost of the factor will not be calculated
+        //اگر زمان پایان وارد نشود، فاکتور در حالت «در حال اجرا» ساخته می‌شود و ساعت/هزینه‌ای محاسبه نمی‌شود
         if ( EndTime.isNullOrEmpty() ) {
 
             //Subtract the paused time from the played time of the factor (it will obviously become negative)
+            //کم کردن زمان مکث از ساعت بازی (طبیعتاً منفی می‌شود)
             val subtractedPlayTime = 0.00 - PausedTime.toDouble()
             PlayedTime = subtractedPlayTime
             PlayedTimeS = subtractedPlayTime.toString()
@@ -386,12 +448,15 @@ class FacturePresenter : ContractPV.FacturePresenter {
         }else{
 
             //Calculate the played time using the function "BetweenTimeCalculator" in minutes, then convert it to hours in the `Double` data type with two decimal places
+            //محاسبهٔ ساعت بازی با BetweenTimeCalculator (دقیقه)، کم کردن مکث و تبدیل به ساعت با دو رقم اعشار؛
+            //قیمت = ساعت × نرخ ساعتی اپراتور (برای بردگیم در CostCalculator ضرب در تعداد بازیکن هم می‌شود)
             PlayedTime = ( BetweenTimeCalculator(StartTime,EndTime).toDouble() ) - PausedTime.toDouble()
             PlayedTimeS = String.format(Locale.US,"%.2f", PlayedTime)
 
             Price = ( PlayedTime * CostCalculatorByOperator(OperatorItem.Operator, PlayerCount).toDouble() ).toInt()
 
             //Check whether the customer is anonymous or a regular customer, and update their profile information
+            //بررسی مشتری ناشناس یا ثابت و به‌روزرسانی پروفایل بازیکنان این فاکتور
             val CheckPlayerList = if(playersList.isNullOrEmpty()) null else playersList
             CheckPlayerList?.forEach{ itemPlayer ->
 
@@ -407,6 +472,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
         }
 
         //Build and save the final item of the factor
+        //ساخت و ذخیرهٔ ردیف نهایی فاکتور (PausedTime هنگام ساخت null است)
         val factureItem = FactureItem(
 
             StartTime = StartTime,
@@ -426,29 +492,41 @@ class FacturePresenter : ContractPV.FacturePresenter {
         tableFacture!!.insert(factureItem)
 
         //Clear the temporary lists storing the names of the customers of this facture
+        //پاک کردن لیست‌های موقت نام مشتریان این فاکتور
         ClearPlayersList()
 
         //Send today’s factures to the view for display
+        //فرستادن فاکتورهای امروز به نما برای نمایش
         View!!.Run(tableFacture!!.getFacturesByDate(SDF))
 
     }
 
     //Apply the current time as the factor’s end time, change the factor’s status, and calculate the played time and the customer’s cost
+    //ثبت زمان حالا به‌عنوان پایان فاکتور و محاسبهٔ ساعت بازی و هزینهٔ مشتری
     @TargetApi(Build.VERSION_CODES.N)
     override suspend fun FinishTime(item: FactureItem) {
 
+        //Now as "HH:mm" with english digits so LocalTime.parse() accepts it.
+        //همین حالا با قالب «HH:mm» و ارقام انگلیسی تا LocalTime.parse() بپذیرد.
         val SDF = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
+        //Elapsed minutes since start + hours already played = total hours (Double).
+        //دقیقه‌های گذشته از شروع + ساعت‌های قبلی = کل ساعت بازی (نوع Double).
         val BetwenTime = BetweenTimeCalculator( item.StartTime, SDF )
         val TotalPlayedTime = BetwenTime + item.PlayedTimeH.toDouble()
         val CalculatePrice = TotalPlayedTime * CostCalculatorByOperator(item.Operator, item.PlayerCount).toDouble()
 
         //Convert the formatted string of player names into a list, add to their played hours in the center, and change their status to offline
+        //تبدیل رشتهٔ نام بازیکنان به لیست، افزودن ساعت بازی به هر کدام و خاموش کردن وضعیت حضورشان
         val PlayerList :List<String>? = if(item.Players.isNullOrEmpty()) null else Converters().toList(item.Players)
         PlayerList?.forEach{ Item ->
 
             //Note: ریپازیتوری راه بندار و این رو از ریپازیتوری بگیر
             //Note: بعد از قابلیت حذف مشتری، اینجا چک کن که دیتای این اسم وجود داره یا حذف شده
+            //TODO: make the repository blocking and read this from the repository;
+            //TODO: after the "delete customer" feature, check here whether this name still exists.
+            //Note: null-safe lookup: a deleted player is skipped instead of crashing.
+            //جستجوی بدون خطا: بازیکن حذف‌شده رد می‌شود به‌جای کرش.
             val PlayerData = tablePlayer!!.getPlayerByName(Item) ?: return@forEach
 
             val NewPlayedTime = PlayerData.PlayedTimeH.toDouble() + TotalPlayedTime
@@ -460,6 +538,8 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         }
 
+        //Save the closed facture (insert with REPLACE updates the row by primary key).
+        //ذخیرهٔ فاکتور بسته‌شده (insert با REPLACE بر اساس کلید اصلی ردیف را به‌روز می‌کند).
         val updated = item.copy(
             EndTime = SDF.toString(),
             PlayedTimeH = TotalPlayedTime.toString(),
@@ -470,6 +550,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Record the stop time of the facture
+    //ثبت زمان توقف فاکتور (به‌صورت میلی‌ثانیه)
     override suspend fun StartPauseFacture(item: FactureItem) {
 
         val updated = item.copy(
@@ -480,17 +561,23 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Resume the factor’s time and subtract the stopped duration from the played hours
+    //ادامهٔ زمان فاکتور و کم کردن مدت مکث از ساعت بازی
     override suspend fun ReplayPausedFacture(item: FactureItem) {
 
         //Calculate the time between now and when the facture was paused (in milliseconds)
+        //فاصلهٔ بین حالا و لحظهٔ مکث (به میلی‌ثانیه)
         val Between = System.currentTimeMillis() - item.PausedTime!!.toLong()
         //Convert milliseconds to hours
+        //تبدیل میلی‌ثانیه به ساعت
         val PausedTime = Between.toDouble() / 3600000.00
         //Subtract the paused time from the played time
+        //کم کردن زمان مکث از ساعت بازی
         val NewPlayedTime = item.PlayedTimeH.toDouble() - PausedTime
 
         val updated = item.copy(
             PlayedTimeH = String.format(Locale.US,"%.2f", NewPlayedTime),
+            //Clear the pause marker so the row shows as running again.
+            //پاک شدن نشانگر مکث تا ردیف دوباره «در حال اجرا» نمایش داده شود.
             PausedTime = null
         )
         tableFacture!!.update(updated)
@@ -498,6 +585,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Detaching an Fragment
+    //جدا شدن از فرگمنت و آزاد کردن همهٔ DAOها
     override fun OnDetach() {
         View = null
         Views = null
@@ -508,25 +596,37 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Calculate the difference between the two entered times ("start time" and "end time") in hours
+    //محاسبهٔ فاصلهٔ دو زمان ورودی («شروع» و «پایان») به ساعت — خروجی Double ممکن است اعشاری باشد
     @SuppressLint("NewApi")
     override fun BetweenTimeCalculator(startTime: String, endTime: String):Double {
 
+        //LocalTime.parse needs "HH:mm" with english digits (see the SimpleDateFormat above).
+        //LocalTime.parse به «HH:mm» با ارقام انگلیسی نیاز دارد.
         val StartTime = LocalTime.parse(startTime)
         val EndTime = LocalTime.parse(endTime)
         val duration = Duration.between(StartTime, EndTime)
+        //Whole minutes / 60 keeps two decimal places of precision.
+        //دقیقه‌های کامل تقسیم بر ۶۰ تا دقت دو رقم اعشار حفظ شود.
         val hours = duration.toMinutes().toInt() / 60.00
         return hours
 
     }
 
     //Calculate the cost of the factor based on the operator type
+    //محاسبهٔ نرخ هر فاکتور بر اساس نوع اپراتور
     override suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int): Long {
 
+        //Unknown operator -> 1 (never 0) so a missing price cannot zero the whole invoice.
+        //اپراتور ناشناخته → ۱ (هرگز صفر) تا قیمت گمشده کل فاکتور را صفر نکند.
         val OperatorItem = tableOperator!!.getOperatorByName(Operator) ?: return 1
         when(OperatorItem.Model) {
 
+            //Board game: hourly price is multiplied by the number of players.
+            //بردگیم: قیمت ساعتی در تعداد بازیکن ضرب می‌شود.
             "بردگیم" -> { return OperatorItem.CostByCountPlayer!!.toLong() * CountPlayer }
 
+            //Console: a separate hourly price per number of controllers (1-4).
+            //کنسول: قیمت ساعتی جداگانه به تعداد دسته (۱ تا ۴).
             "کنسول" -> {
                 when (CountPlayer) {
 
@@ -538,6 +638,8 @@ class FacturePresenter : ContractPV.FacturePresenter {
                 }
             }
 
+            //Unknown model -> 1 (never 0), same safety as above.
+            //نوع ناشناخته → ۱ (هرگز صفر)، همان حفاظت بالا.
             else -> { return 1 }
 
         }
@@ -545,6 +647,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Clear the temporary lists storing the names of the customers of last facture
+    //پاک کردن لیست‌های موقت نام مشتریان آخرین فاکتور
     override fun ClearPlayersList() {
 
         playerNameList.clear()
@@ -553,6 +656,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Get the list of all customer names
+    //گرفتن فهرست نام همهٔ مشتریان (برای تکمیل خودکار دیالوگ فاکتور)
     override suspend fun GetPlayerName():List<String> {
 
         return tablePlayer!!.getTitlePlayer()
@@ -560,6 +664,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Get the list of all operator names
+    //گرفتن فهرست نام همهٔ اپراتورها
     override suspend fun GetOperatorsName() :List<String> {
 
         return Repository(tableOperator!!).getXSortByX("operator",null).map { it.toString() }
@@ -574,8 +679,11 @@ class FacturePresenter : ContractPV.FacturePresenter {
     }
 
     //Display the bottom sheet "PayModel" and provide the selected factor’s information for update and status change
+    //نمایش BottomSheet «PayModel» و دادن اطلاعات فاکتور انتخاب‌شده برای به‌روزرسانی و تغییر وضعیت
     override fun ShowPayModel(item: FactureItem) {
 
+        //Second guard against double payment: a fully paid facture never opens the sheet.
+        //دومین محافظ پرداخت تکراری: فاکتور کاملاً پرداخت‌شده هرگز ورقه را باز نمی‌کند.
         if (item.PayedPrice < item.Price) {
 
             val bottomSheet = PayModel.newInstance(itemId = item.id!!)
@@ -592,6 +700,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
 }
 
 //BottemSheetManageOperator Presenter
+//پرزنتر BottomSheet مدیریت اپراتور
 class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
     var View :ContractPV.ManageOperatorView ?=null
@@ -600,6 +709,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
     var tableOperator :OperatorDao ?=null
 
     //Attach OperatorManager BottemSheet, store view context, get data and send them to the view for display
+    //وصل کردن BottomSheet مدیریت اپراتور، ذخیرهٔ context و خواندن و ارسال لیست اپراتورها به نما
     override suspend fun OnAttach(view: ContractPV.ManageOperatorView, views: View) {
 
         View = view
@@ -611,13 +721,19 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
     }
 
     //Retrieve the operator information from the board‑game type and store it. The last cleanup date of this operator is the same as the others
+    //ساخت و ذخیرهٔ اپراتور نوع بردگیم؛ تاریخ آخرین پاک‌سازی همان تاریخ بقیهٔ اپراتورها می‌شود
+    //تا اپراتور تازه وسط هفته باعث ریست زودرس بقیه نشود
     @SuppressLint("NewApi")
     override suspend fun AddOperatorBoardGame(operator: String, price: Int) {
 
+        //Inherit the cleanup date of the last operator (or today when the table is empty).
+        //به‌ارث بردن تاریخ پاک‌سازی آخرین اپراتور (یا امروز وقتی جدول خالی است).
         val LastCleanup = if(tableOperator!!.getAllOperator().size >= 1) tableOperator!!.getAllOperator().last().lastcleanup else LocalDate.now().toString()
 
         val item = OperatorItem(
             Operator = operator,
+            //Stored data key — never translate.
+            //کلید ذخیره‌شدهٔ داده — ترجمه نشود.
             Model = "بردگیم",
             CostByCountPlayer = price,
             lastcleanup = LastCleanup
@@ -628,6 +744,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
     }
 
     //Retrieve the operator information from the consol type and store it. The last cleanup date of this operator is the same as the others
+    //ساخت و ذخیرهٔ اپراتور نوع کنسول با چهار قیمت (۱ تا ۴ دسته)؛ تاریخ پاک‌سازی مثل بقیه
     @SuppressLint("NewApi")
     override suspend fun AddOperatorConsol(operator: String, price: List<Int>) {
 
@@ -635,7 +752,11 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
         val item = OperatorItem(
             Operator = operator,
+            //Stored data key — never translate.
+            //کلید ذخیره‌شدهٔ داده — ترجمه نشود.
             Model = "کنسول",
+            //price[0..3] come from the four console price fields in the dialog.
+            //price[0..3] از چهار فیلد قیمت کنسول در دیالوگ می‌آید.
             CostConsoleSingelController = price[0],
             CostConsoleTwoController = price[1],
             CostConsoleThreeController = price[2],
@@ -648,6 +769,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
     }
 
     //Detaching an BottemSheet
+    //جدا شدن از BottomSheet و پاک کردن نگهدارنده‌ها
     override fun OnDetach() {
 
         View = null
@@ -659,6 +781,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 }
 
 //BottemSheetPayModel Presenter
+//پرزنتر BottomSheet پرداخت
 class PayModelPresenter :ContractPV.PayModelPresenter {
 
     var View :ContractPV.PayModelView?=null
@@ -669,10 +792,13 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
     var tablePlayer :PlayerDao?=null
     var tableStatic :StatisticDao?=null
 
+    //Facture and operator currently being paid; refreshed from the DB inside PayFacture.
+    //فاکتور و اپراتوری که در حال پرداخت است؛ داخل PayFacture از دیتابیس تازه می‌شود.
     var PayingFacture :FactureItem?=null
     var PayingOperator :OperatorItem?=null
 
     //Attach PayModel BottemSheet, store view context, get data and send them to the view for display
+    //وصل کردن BottomSheet پرداخت، خواندن فاکتور و اپراتور و فرستادن مبلغ باقی‌مانده به نما
     override suspend fun OnAttach(view: ContractPV.PayModelView, views: View, itemId: Int) {
 
         View = view
@@ -685,6 +811,8 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             tableStatic = StatisticDao
         }
 
+        //Both lookups are nullable: a deleted facture/operator shows a toast and stops here.
+        //هر دو جستجو nullable هستند: فاکتور/اپراتور حذف‌شده toast می‌دهد و همان‌جا برمی‌گردیم.
         PayingFacture = tableFacture!!.getFactureById(itemId)
         if (PayingFacture == null) {
             Toast.makeText(views.context, views.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
@@ -696,37 +824,55 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             return
         }
 
+        //Show the remaining amount (Status=true marks the sheet as a payment request).
+        //نمایش مبلغ باقی‌مانده (Status=true نشان می‌دهد این ورقه برای پرداخت است).
         View!!.Run( PayingFacture!!.copy( Status = true) )
 
     }
 
     //Change the Facture status to paid. Update the data of the related operator. Update the data of the customers of this invoice. Record the statistics obtained from this Facture in the statistics table
+    //تغییر وضعیت فاکتور به پرداخت‌شده، به‌روزرسانی اپراتور و مشتریان این فاکتور و ثبت آمار روزانه
     @TargetApi(Build.VERSION_CODES.N)
     override suspend fun PayFacture(itemId: Int, Status: String) {
         //Note: اگر آمار و فرایند حسابداری به حالت پرداخت(نقدی-اعتباری) نیاز داشت، از Status استفاده کن
+        //TODO: if the accounting ever needs cash vs credit, use the Status parameter here.
 
         //جلوگیری از پرداخت تکراری: وضعیت لحظه‌ای فاکتور و اپراتور آن از دیتابیس خوانده می‌شود،
         //چون شیء نگه‌داشته‌شده در OnAttach ممکن است کهنه شده باشد (مثلاً بعد از یک پرداخت موفق)
+        //Duplicate-payment guard: re-read the facture/operator from the DB, because the object
+        //kept since OnAttach may be stale (e.g. after a successful payment).
         val LatestFacture = tableFacture!!.getFactureById(itemId)
         if (LatestFacture == null) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
             return
         }
+        //Already fully paid -> stop (this is what blocks a second payment).
+        //کاملاً پرداخت شده → توقف (همین جلوی پرداخت دوم را می‌گیرد).
         if (LatestFacture.PayedPrice >= LatestFacture.Price) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_paid_before), Toast.LENGTH_SHORT).show()
             return
         }
+        //Operator may have been deleted since the sheet opened -> stop.
+        //ممکن است اپراتور از وقتی ورقه باز شده حذف شده باشد → توقف.
         val LatestOperator = tableOperator!!.getOperatorByName(LatestFacture.Operator)
         if (LatestOperator == null) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_operator_not_found), Toast.LENGTH_SHORT).show()
             return
         }
+        //Work with the fresh copies from here on (not the possibly stale cached ones).
+        //از اینجا به بعد با نسخه‌های تازه کار می‌شود (نه نسخه‌های کهنهٔ ذخیره‌شده).
         PayingFacture = LatestFacture
         PayingOperator = LatestOperator
 
+        //Date/time of payment — SAME date format as everywhere else (yyyy-MM-dd, en/IR)
+        //so the statistics row for today can be found.
+        //تاریخ/زمان پرداخت — همان قالب تاریخ همه‌جای اپ (yyyy-MM-dd با Locale("en","IR"))
+        //تا ردیف آمار امروز پیدا شود.
         val Date = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
         val Time = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
+        //Mark the facture as fully paid: PayedPrice = Price and the paid date/time stamped.
+        //علامت‌گذاری فاکتور به‌عنوان کاملاً پرداخت‌شده: PayedPrice = Price به‌همراه تاریخ/زمان پرداخت.
         tableFacture!!.insert(
             PayingFacture!!.copy(
                 PayedPrice = PayingFacture!!.Price,
@@ -737,6 +883,8 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             )
         )
 
+        //Roll this facture into the operator's weekly counters (players and hours).
+        //افزودن این فاکتور به شمارنده‌های هفتگی اپراتور (بازیکن و ساعت).
         tableOperator!!.insert(
             PayingOperator!!.copy(
                 CountPlayer = PayingOperator!!.CountPlayer!! + PayingFacture!!.PlayerCount,
@@ -745,10 +893,13 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
         )
 
         //Retrieve the Data of each individual customer in this Facture and update their profile
+        //خواندن اطلاعات هر مشتری این فاکتور و به‌روزرسانی پروفایلش
         var PriceWithplayer = 0
         val Players = extractPlayerNames(PayingFacture!!.Players, PayingFacture!!.PlayerCount)
         //فقط وقتی درآمد مشتریان ثابت ثبت می‌شود که حداقل یک بازیکن واقعی وجود داشته باشد؛
         //فاکتور مشتری ناشناس نباید جزو درآمد مشتریان ثابت حساب شود
+        //Regular-customer revenue counts only when at least one real player exists;
+        //an anonymous facture must not be counted here.
         if( Players.isNotEmpty() ){
 
             PriceWithplayer = PayingFacture!!.Price
@@ -756,10 +907,15 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             //مبلغ فاکتور بین بازیکنان تقسیم می‌شود؛ اگر تعداد اسم‌ها از PlayerCount بیشتر بود
             //(ثبت اشتباه تعداد بازیکن) از تعداد واقعی اسم‌ها استفاده می‌شود تا سهم هر بازیکن
             //بیش از سهم واقعی‌اش نشود. ضریب 1 هم جلوی تقسیم بر صفر را می‌گیرد
+            //The invoice is split between the players. If there are more names than PlayerCount
+            //(a mis-entered player count) the real number of names is used so no player gets
+            //more than their share; the 1 also prevents a divide-by-zero.
             val PlayerDivisor = maxOf(PayingFacture!!.PlayerCount, Players.size, 1)
 
             Players.forEach { player ->
 
+                //Deleted player -> skipped (null-safe lookup).
+                //بازیکن حذف‌شده → رد می‌شود (جستجوی بدون خطا).
                 var Player = tablePlayer!!.getPlayerByName(player) ?: return@forEach
                 val PricePerPlayer = PayingFacture!!.Price / PlayerDivisor
 
@@ -774,15 +930,21 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
         }
 
+        //First payment of the day -> create today's statistics row; otherwise add to it.
+        //اولین پرداخت امروز → ساخت ردیف آمار امروز؛ در غیر این صورت افزودن به ردیف موجود.
         if( tableStatic!!.getStatisticByDate(Date) == null ){
 
             val Static = StatisticItem(
                 date = Date,
                 //PayedPrice مقدار قدیمی شیء (معمولاً 0) است چون PayFacture روی یک copy اضافه کرده؛
                 //مبلغ واقعی همین Price است
+                //PayedPrice is the stale value of the object (usually 0) because PayFacture
+                //works on a copy; the real amount is Price.
                 Pricereceived = PayingFacture!!.Price,
                 PlayerCount = PayingFacture!!.PlayerCount,
                 //PlayedTimeH مقدار اعشاری مثل «0.5» دارد؛ toInt() روی آن NumberFormatException می‌دهد
+                //PlayedTimeH is a decimal STRING like "0.5"; toInt() on it would throw
+                //NumberFormatException, so parse as Double first.
                 TimePlayed = PayingFacture!!.PlayedTimeH.toDouble().toInt(),
                 PriceSpent = 0,
                 PriceWithPlayer = PriceWithplayer,
@@ -792,6 +954,8 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
         }else{
 
+            //Add this payment to today's existing row (revenue, players, hours, invoices).
+            //افزودن این پرداخت به ردیف موجود امروز (درآمد، بازیکن، ساعت، فاکتور).
             val Statistic = tableStatic!!.getStatisticByDate(Date)
             val updatedStatistic = Statistic!!.copy(
                 Pricereceived = Statistic.Pricereceived + PayingFacture!!.Price,
@@ -806,22 +970,31 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
     }
 
     //Extract the names of the players from a string‑formatted and convert them into a list.
+    //استخراج نام بازیکنان از رشتهٔ ذخیره‌شده و تبدیل آن به لیست.
     override fun extractPlayerNames(raw: String?, count: Int): List<String> {
 
+        //null means the field was never recorded -> no players at all.
+        //یعنی اصلاً ثبت نشده → اصلاً بازیکنی نیست.
         if (raw == null) return emptyList()
 
         //نام‌ها با جداکنندهٔ «,» در FactureItem.Players ذخیره می‌شوند؛ تعداد واقعی از خودِ رشته
         //خوانده می‌شود نه از PlayerCount، تا اگر کاربر تعداد بازیکن را اشتباه وارد کرد نام‌ها
         //به «A,B» تبدیل نشوند و پیدا کردن بازیکن در دیتابیس شکست نخورد.
         //مورد count برای سازگاری با قرارداد قبلی نگه داشته شده و دیگر استفاده نمی‌شود.
+        //Names are stored comma-separated in FactureItem.Players. The real count is read from
+        //the string itself, not from PlayerCount, so a wrong player count can never merge
+        //"A,B" into one name and break the player lookup. "count" is kept only for
+        //compatibility with the old contract and is no longer used.
         return Converters().toList(raw)
             .map { it.trim() }
             //ورودی‌های خالی حذف می‌شوند تا فاکتور مشتری ناشناس (رشتهٔ خالی) لیست بازیکن نسازد
+            //Empty entries are dropped so an anonymous facture ("") builds no player list.
             .filter { it.isNotEmpty() }
 
     }
 
     //Detaching an BottemSheet
+    //جدا شدن از BottomSheet و آزاد کردن فاکتور/اپراتور نگه‌داشته‌شده
     override fun OnDetach() {
 
         View = null

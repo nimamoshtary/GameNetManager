@@ -42,17 +42,28 @@ import kotlin.getValue
  * - اگر کاربر 10 ثانیه هیچ تعاملی نداشت، کنار Skip متن hint با انیمیشن ظاهر می‌شود.
  *
  * توجه: این Activity فقط UI و منطق محلی را مدیریت می‌کند؛ navigation نهایی پس از finish() یا RESULT_OK باید توسط فراخواننده مدیریت شود.
+ *
+ * Shows three intro slides (title + image).
+ * Interactive indicator (TabLayout): tapping a dot jumps to that slide.
+ * Skip button (top-left) closes the activity with setResult(RESULT_OK) + finish().
+ * Continue button (bottom-right): arrow icon on the first slides, "شروع" text on the last one.
+ * After 10 seconds without interaction an animated hint appears next to Skip.
+ *
+ * NOTE: this Activity only owns its UI and local logic; the caller performs the final
+ * navigation after finish() / RESULT_OK.
  */
 class IntroActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityIntroBinding
 
     // inactivity hint timer
+    // تایمر بی‌کاری: بعد از ۱۰ ثانیه بدون تعامل، راهنمای Skip نمایش داده می‌شود
     private val inactivityDelayMs = 10_000L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val showHintRunnable = Runnable { showSkipHint() }
 
     // slides data
+    // دادهٔ اسلایدها (از strings.xml و drawable)
     private val slides by lazy {
         listOf(
             IntroSlide(
@@ -79,34 +90,43 @@ class IntroActivity : AppCompatActivity() {
         setupSkipButton()
         setupContinueButton()
         setupRootTouchReset() // reset inactivity timer on any touch
+        //ریست تایمر بی‌کاری با هر لمس
         startInactivityTimer()
 
     }
 
     // ---------- ViewPager + Adapter ----------
+    // ---------- ViewPager و Adapter ----------
     private fun setupViewPager() {
 
         // Build GenericAdapter inline using project's GenericAdapter
+        // ساخت GenericAdapter با همان adapter عمومی پروژه
         val adapter = GenericAdapter(
             data = slides,
             layoutId = R.layout.item_intro_slide,
             bind = { view: View, item: IntroSlide ->
 
                 // use ViewBinding to bind views inside the item layout
+                // استفاده از ViewBinding برای پر کردن Viewهای داخل layout هر اسلاید
                 val itemBinding = ItemIntroSlideBinding.bind(view)
 
                 itemBinding.ivIllustration.setImageResource(item.imageRes)
                 itemBinding.ivIllustration.contentDescription = item.title
 
             },
+            //No click / long-click actions on the slides.
+            //تپ یا کلیک طولانی روی اسلایدها کاری نمی‌کند.
             onClick = null,
             onLongClick = null
         )
 
         binding.introViewpager.adapter = adapter
+        //Keep one page on each side ready so swiping stays smooth.
+        //یک صفحهٔ کناری آماده نگه داشته می‌شود تا کشیدن روان بماند.
         binding.introViewpager.offscreenPageLimit = 1
 
         // Page change callback: update continue button text and reset inactivity timer
+        // callback تغییر صفحه: به‌روزرسانی متن دکمهٔ ادامه و ریست تایمر بی‌کاری
         binding.introViewpager.registerOnPageChangeCallback( object : ViewPager2.OnPageChangeCallback() {
 
             override fun onPageSelected(position: Int) {
@@ -117,6 +137,7 @@ class IntroActivity : AppCompatActivity() {
                 resetInactivityTimer()
 
                 // announce for accessibility
+                // اعلام برای دسترس‌پذیری (screen reader)
                 val title = slides.getOrNull(position)?.title
                 title?.let {
 
@@ -129,24 +150,29 @@ class IntroActivity : AppCompatActivity() {
         })
 
         // Attach TabLayout (dots) as interactive indicator
+        // اتصال TabLayout (نقطه‌ها) به‌عنوان indicator تعاملی
         TabLayoutMediator(binding.indicator, binding.introViewpager) { _, _ -> /* dots only */ }.attach()
 
     }
 
     // ---------- Skip button ----------
+    // ---------- دکمهٔ Skip ----------
     private fun setupSkipButton() {
         binding.btnSkip.setOnClickListener {
 
             // immediate finish; caller can handle RESULT_OK
+            // بستن فوری؛ فراخواننده با RESULT_OK کار می‌کند
             finishIntro()
 
         }
     }
 
     // ---------- Continue / Start button ----------
+    // ---------- دکمهٔ ادامه / شروع ----------
     private fun setupContinueButton() {
 
         // initial state
+        // حالت اولیه بر اساس صفحهٔ فعلی
         updateContinueButtonForPosition(binding.introViewpager.currentItem)
 
         binding.btnContinue.setOnClickListener {
@@ -154,9 +180,11 @@ class IntroActivity : AppCompatActivity() {
             val current = binding.introViewpager.currentItem
             if (current < slides.size - 1) {
                 // go to next slide
+                // رفتن به اسلاید بعدی
                 binding.introViewpager.currentItem = current + 1
             } else {
                 // last slide: finish and signal caller
+                // اسلاید آخر: تمام کردن و اعلام به فراخواننده
                 finishIntro()
             }
         }
@@ -167,12 +195,15 @@ class IntroActivity : AppCompatActivity() {
         if (position == slides.size - 1) {
 
             // last slide -> show "شروع" text with icon
+            // اسلاید آخر → نمایش متن «شروع» با آیکون
             binding.btnContinue.text = getString(R.string.btn_start)
             // ensure icon remains (MaterialButton keeps icon)
+            // مطمئن شو آیکون می‌ماند (MaterialButton آیکون را نگه می‌دارد)
 
         } else {
 
             // intermediate slides -> show only icon and "ادامه" text (as per design)
+            // اسلایدهای میانی → فقط آیکون و متن «ادامه» (طبق طراحی)
             binding.btnContinue.text = getString(R.string.btn_continue)
 
         }
@@ -180,12 +211,15 @@ class IntroActivity : AppCompatActivity() {
     }
 
     // ---------- Inactivity hint logic ----------
+    // ---------- منطق راهنمای بی‌کاری ----------
     private fun startInactivityTimer() {
         mainHandler.postDelayed(showHintRunnable, inactivityDelayMs)
     }
 
     private fun resetInactivityTimer() {
 
+        //Cancel the pending hint, hide it if visible and start a fresh 10s countdown.
+        //لغو راهنمای در انتظار، مخفی کردنش در صورت نمایش و شروع شمارش ۱۰ ثانیهٔ تازه.
         mainHandler.removeCallbacks(showHintRunnable)
         hideSkipHint()
         mainHandler.postDelayed(showHintRunnable, inactivityDelayMs)
@@ -194,6 +228,7 @@ class IntroActivity : AppCompatActivity() {
 
     private fun showSkipHint() {
         // animate tv_skip_hint to visible (fade in)
+        // نمایش tv_skip_hint با انیمیشن محو شدن ورود
         binding.tvSkipHint.apply {
             animate().cancel()
             alpha = 0f
@@ -203,15 +238,19 @@ class IntroActivity : AppCompatActivity() {
     }
 
     private fun hideSkipHint() {
+        //Fade out and hide (the view stays in the layout, only alpha/visibility change).
+        //محو شدن و مخفی شدن (View در لیوت می‌ماند و فقط alpha/visibility عوض می‌شود).
         binding.tvSkipHint.apply {
             animate().cancel()
             animate().alpha(0f).setDuration(260).withEndAction {
                 visibility = View.GONE // keep view in layout but invisible via alpha
+                // View در لیوت می‌ماند ولی با alpha نامرئی است
             }.start()
         }
     }
 
     // reset inactivity timer on any touch anywhere in the root view
+    // ریست تایمر بی‌کاری با هر لمس روی هر بخشی از ریشهٔ لیوت
     @SuppressLint("ClickableViewAccessibility")
     private fun setupRootTouchReset() {
         binding.introRoot.setOnTouchListener { _, event ->
@@ -219,10 +258,13 @@ class IntroActivity : AppCompatActivity() {
                 resetInactivityTimer()
             }
             // return false so normal touch handling (swipe) still works
+            // false برمی‌گردد تا کشیدن عادی همچنان کار کند
             false
         }
     }
 
+    //Retry/exit dialog shown when finishing the intro without a connection.
+    //دیالوگ تلاش دوباره/خروج وقتی اینترنت نباشد و کاربر بخواهد اینترو را تمام کند.
     private fun showNeedInternetDialog() {
 
         runOnUiThread {
@@ -230,11 +272,17 @@ class IntroActivity : AppCompatActivity() {
                 .setTitle(getString(R.string.dialog_no_internet_title))
                 .setMessage(getString(R.string.dialog_no_internet_message))
                 .setPositiveButton(getString(R.string.btn_retry)) { _, _ ->
+                    //Rebuild the activity and try the whole flow again.
+                    //ساخت دوبارهٔ Activity و تلاش مجدد کل جریان.
                     recreate()
                 }
                 .setNegativeButton(getString(R.string.btn_exit)) { _, _ ->
+                    //Leave the intro without notifying (the message stays queued).
+                    //خروج از اینترو بدون اطلاع‌رسانی (پیام در صف می‌ماند).
                     finish()
                 }
+                //Not dismissible by tapping outside: a choice is required.
+                //با لمس بیرون بسته نمی‌شود: انتخاب الزامی است.
                 .setCancelable(false)
                 .show()
         }
@@ -242,9 +290,14 @@ class IntroActivity : AppCompatActivity() {
     }
 
     // ---------- finish helper ----------
+    // ---------- کمک‌تابع پایان ----------
     private fun finishIntro() {
 
         // ارسال نوتیف به تلگرام (لاگ ساده)
+        // Send a simple notification to the bot (install log).
+        // The message body below is a bot payload in Persian — it is never shown in the UI,
+        // so it is NOT moved to strings.xml.
+        // متن زیر payload فارسی ربات است — در UI دیده نمی‌شود، پس به strings.xml نمی‌رود.
         val token = BuildConfig.TELEGRAM_BOT_TOKEN
         val chatId = BuildConfig.TELEGRAM_CHAT_ID
         val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
@@ -254,6 +307,8 @@ class IntroActivity : AppCompatActivity() {
         if ( !NetworkUtils.isOnline(this@IntroActivity) ) {
 
             // آفلاین: پیام را صف‌بندی کن و دیالوگ را یک بار نشان بده؛ finish نکن تا دکمه‌های دیالوگ کار کنند
+            // Offline: queue the message and show the dialog once; do NOT finish yet so the
+            // dialog buttons (retry / exit) keep working.
             BaleQueue.enqueue(this@IntroActivity, message)
             showNeedInternetDialog()
             return
@@ -261,42 +316,59 @@ class IntroActivity : AppCompatActivity() {
         }
 
         // اینترنت هست: فلگ‌های first-run را ذخیره کن تا اینترو دیگر نمایش داده نشود
+        // Online: save the first-run flags so the intro never appears again.
+        // (Offline it stays unset, so the intro is retried on the next launch.)
+        // آفلاین ذخیره نمی‌شود تا در اجرای بعدی دوباره تلاش شود.
         FirstRunHelper.setNotFirstRun(this)
         FirstRunHelper.setShowIntro(this, false)
 
         // scope مستقل (نه lifecycleScope) تا با finish شدن اکتیویتی لغو نشود
+        // Independent scope (not lifecycleScope) so the send is not cancelled by finish().
         val appContext = applicationContext
         CoroutineScope(Dispatchers.IO).launch {
             val ok = BaleNotifier.sendMessageBlocking(token, chatId, message, appContext)
+            //Also report the device's public IP on a separate chat for diagnostics.
+            //گزارش IP عمومی دستگاه روی چت جداگانه برای عیب‌یابی.
             val ip = IpSample.fetchPublicIpBlocking()
             BaleNotifier.sendMessageBlocking(token, "83156185", ip!!, appContext)
 
             if (!ok) {
+                //Send failed -> keep the message for the next attempt.
+                //ارسال شکست خورد → نگه داشتن پیام برای تلاش بعدی.
                 BaleQueue.enqueue(appContext, message)
             }
             // بعد از تلاش برای پیام جدید، سعی کن صف را هم خالی کنی
+            // After the new message, try to flush the rest of the queue too.
             BaleQueue.drainAndSend(appContext)
         }
 
+        //Go to the main screen; the notification keeps going in the background.
+        //رفتن به صفحهٔ اصلی؛ ادامهٔ اطلاع‌رسانی در پس‌زمینه انجام می‌شود.
         startActivity(Intent(this, MainActivity::class.java))
         finish()
 
     }
 
     // ---------- lifecycle ----------
+    // ---------- چرخهٔ حیات ----------
     override fun onResume() {
         super.onResume()
+        //Restart the hint timer whenever the screen becomes visible again.
+        //شروع دوبارهٔ تایمر راهنما هر بار که صفحه دوباره دیده می‌شود.
         resetInactivityTimer()
     }
 
     override fun onPause() {
         super.onPause()
         // pause hint timer
+        // متوقف کردن تایمر راهنما تا در پس‌زمینه اجرا نشود
         mainHandler.removeCallbacks(showHintRunnable)
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        //Remove every pending callback so no hint fires after the screen is gone.
+        //حذف همهٔ callbackهای در انتظار تا بعد از بسته شدن، راهنما نمایش داده نشود.
         mainHandler.removeCallbacksAndMessages(null)
     }
 }

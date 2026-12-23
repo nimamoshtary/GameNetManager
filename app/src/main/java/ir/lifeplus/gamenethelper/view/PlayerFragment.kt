@@ -33,6 +33,8 @@ import ir.lifeplus.gamenethelper.presenter.PlayerPresenter
 import kotlinx.coroutines.launch
 
 
+//Fragment connected to the fragment_player.xml layout.
+//فرگمنت بازیکنان: نمایش شبکه‌ای بازیکنان و دیالوگ افزودن بازیکن جدید با اعتبارسنجی شماره تلفن
 class PlayerFragment : Fragment() , ContractPV.PlayerView{
     lateinit var binding: FragmentPlayerBinding
     lateinit var presenter : ContractPV.PlayerPresenter
@@ -46,10 +48,14 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        //Load the player list through the presenter; it is suspend (Room) so it needs a coroutine.
+        //خواندن لیست بازیکنان از پرزنتر؛ چون suspend است (Room) باید داخل coroutine اجرا شود.
         viewLifecycleOwner.lifecycleScope.launch {
             presenter.OnAtttach(this@PlayerFragment, view)
         }
 
+        //Floating button: open the "add player" dialog.
+        //دکمهٔ شناور: باز کردن دیالوگ «افزودن بازیکن».
         binding.fab.setOnClickListener {
             val alert = AlertDialog.Builder(context).create()
             val dialogs = DialogPlayerBinding.inflate(layoutInflater)
@@ -60,6 +66,8 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
                 val name = dialogs.edtFullname.editText!!.text.toString().trim()
                 // شماره تلفن: اول ارقام فارسی/عربی به انگلیسی تبدیل می‌شود و بعد
                 // فاصله و خط تیره حذف می‌شود تا toLong() کرش نکند
+                // Phone: convert Persian/Arabic digits to ASCII first, then strip spaces and
+                // dashes, so toLong() below can never crash.
                 val number = dialogs.edtNumber.editText!!.text.toString().trim()
                     .toAsciiDigits()
                     .replace(Regex("[\\s\\-]+"), "")
@@ -67,21 +75,31 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
                 val inviter = dialogs.edtInviter.editText?.text.toString().trim()
 
                 when {
+                    //1) Required fields: name or phone empty -> ask again.
+                    //۱) فیلدهای الزامی: نام یا شماره خالی بود → درخواست دوباره.
                     name.isEmpty() || number.isEmpty() -> {
                         Toast.makeText(context, getString(R.string.error_fill_required_fields), Toast.LENGTH_SHORT).show()
                     }
+                    //2) Any non-digit left after conversion -> reject. This is what stops toLong() from crashing.
+                    //۲) بعد از تبدیل، چیزی جز رقم نمانده باشد → رد می‌شود؛ همین جلوی کرش شدن toLong() را می‌گیرد.
                     !number.all { it in '0'..'9' } -> {
                         Toast.makeText(context, getString(R.string.error_phone_digits_only), Toast.LENGTH_SHORT).show()
                     }
+                    //3) Iranian mobile numbers are exactly 11 digits (09xxxxxxxxx).
+                    //۳) شمارهٔ موبایل ایران دقیقاً ۱۱ رقم است (09xxxxxxxxx).
                     number.length != 11 -> {
                         Toast.makeText(context, getString(R.string.error_phone_length_11), Toast.LENGTH_SHORT).show()
                     }
+                    //4) Only now is it safe to call toLong().
+                    //۴) فقط در این شاخه فراخوانی toLong() امن است.
                     else -> {
                         val ActionPlayer = PlayerItem(
                             Name = name,
                             Phone = number.toLong(),
                             Username = number,
                             Inviter = inviter)
+                        //DB write -> coroutine; the dialog closes only after the save succeeds.
+                        //نوشتن در DB → coroutine؛ دیالوگ فقط بعد از موفقیت ذخیره بسته می‌شود.
                         viewLifecycleOwner.lifecycleScope.launch {
                             presenter.AddPlayer(ActionPlayer)
                             alert.dismiss()
@@ -93,6 +111,8 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
     }
 
     // تبدیل ارقام فارسی (۰..۹) و عربی (٠..٩) به انگلیسی تا toLong() کرش نکند
+    // Convert Persian (۰..۹) and Arabic (٠..٩) digits to ASCII so toLong() never throws
+    // NumberFormatException. Every phone input must pass through this before parsing.
     private fun String.toAsciiDigits(): String {
         val sb = StringBuilder(length)
         for (c in this) {
@@ -109,6 +129,8 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
 
     override fun Run(Data: List<PlayerItem>) {
 
+        //3-column grid of player cards; name / hours / spent amount per card.
+        //شبکهٔ ۳ ستونی کارت‌های بازیکن؛ نام / ساعت / مبلغ خرج‌شده در هر کارت.
         val adapterPlayer = GenericAdapter<PlayerItem>(
             data = Data,
             layoutId = R.layout.item_player,
@@ -117,8 +139,13 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
                 view.findViewById<TextView>(R.id.txt_PlayedTime).text = item.PlayedTimeH
                 view.findViewById<TextView>(R.id.txt_PayedPrice).text = item.PayedPrice.toString()
                 // در نسخه ی 1.0.3 در صورت بودن پلیر در مرکز، آیتم آن به حالت آنلاین تغییر خواهد کرد
+                // In version 1.0.3 an item will switch to "online" when the player is at the center.
             },
+            // In version 1.0.1 tapping a card will show the player's details.
+            // در نسخهٔ 1.0.1 با تپ روی کارت، اطلاعات پلیر نمایش داده خواهد شد.
             onClick = { /* در نسخه ی 1.0.1 اطلاعات پلیر نشان داده خواهد شد */ },
+            // In version 1.0.2 a long press will edit the player.
+            // در نسخهٔ 1.0.2 با فشار طولانی، ویرایش پلیر ممکن خواهد شد.
             onLongClick = { /* در نسخه ی 1.0.2 قابلیت ویرایش پلیر خواهد آمد */ }
         )
 
@@ -127,9 +154,12 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
     }
 
     //Detaching and disconnecting from the presenter
+    //جدا شدن از پرزنتر
     override fun onDetach() {
         super.onDetach()
 
+        //isInitialized guard: onCreate may fail before the presenter is created.
+        //چک isInitialized: ممکن است onCreate قبل از ساخت پرزنتر شکست بخورد.
         if (::presenter.isInitialized) presenter.OnDetach()
 
     }

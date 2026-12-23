@@ -20,7 +20,10 @@ import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.presenter.ManageOperatorPresenter
 import kotlinx.coroutines.launch
 
-//کامنت گذاری از اینجا ادامه بده
+//Bottom sheet for managing operators: list them in a grid, add a new board-game or console
+//operator with its prices, and switch between the "list" and "add" layouts.
+//ورقهٔ مدیریت اپراتور: نمایش آن‌ها در شبکه، افزودن اپراتور بردگیم/کنسول جدید با قیمت‌هایش،
+//و جابه‌جایی بین دو حالت «نمایش» و «افزودن».
 class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorView {
     lateinit var binding: BottomsheetManageoperatorBinding
     lateinit var presenter : ContractPV.ManageOperatorPresenter
@@ -33,17 +36,25 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        //Attach the presenter; it loads the operator list (suspend -> coroutine).
+        //وصل کردن پرزنتر؛ لیست اپراتورها را می‌خواند (suspend → coroutine).
         presenter = ManageOperatorPresenter()
         viewLifecycleOwner.lifecycleScope.launch {
             presenter.OnAttach(this@ManageOperator, view)
         }
 
+        //"Add operator": open the add form and offer the two model types in the auto-complete.
+        //«افزودن اپراتور»: باز کردن فرم افزودن و نمایش دو نوع در تکمیل خودکار.
         binding.btnAddOperator.setOnClickListener {
 
+            //Data keys "بردگیم" / "کنسول" are stored in Room and compared with == — never translate.
+            //کلیدهای دادهٔ «بردگیم» / «کنسول» در Room ذخیره و با == مقایسه می‌شوند — ترجمه نشوند.
             show("افزودن")
 
             val adapterAC = ArrayAdapter(view.context, R.layout.item_nameplayer, listOf("بردگیم","کنسول") )
             (binding.autoCompleteOP.editText as AutoCompleteTextView).setAdapter(adapterAC)
+            //Choosing a model switches the form to that model's price fields.
+            //با انتخاب هر نوع، فرم به فیلدهای قیمت همان نوع تغییر می‌کند.
             (binding.autoCompleteOP.editText as AutoCompleteTextView).setOnItemClickListener { adapterView, view, position, l ->
                 val selectedItem = (binding.autoCompleteOP.editText as AutoCompleteTextView).adapter.getItem(position) as String
                 when(selectedItem){
@@ -56,6 +67,8 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 }
             }
 
+            //Validate the price fields for the chosen model, save, then go back to the list.
+            //اعتبارسنجی فیلدهای قیمت بر اساس نوع انتخابی، ذخیره، و بازگشت به حالت نمایش.
             binding.btnSubmit.setOnClickListener {
                 val model = binding.autoCompleteOP.editText!!.text.toString()
                 val operatorName = binding.edtStartTime.editText!!.text.toString()
@@ -85,6 +98,8 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                             Toast.makeText(view.context, getString(R.string.error_all_prices_not_entered), Toast.LENGTH_LONG).show()
                         }
                     }
+                    //No model chosen yet -> ask the user to pick one.
+                    //هنوز نوعی انتخاب نشده → از کاربر خواسته می‌شود انتخاب کند.
                     else -> {
                         Toast.makeText(view.context, getString(R.string.error_operator_model_not_selected), Toast.LENGTH_LONG).show()
                         null
@@ -94,8 +109,12 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
         }
     }
 
+    //Render the operator grid; the row layout is item_operators.xml.
+    //نمایش شبکهٔ اپراتورها؛ layout هر ردیف item_operators.xml است.
     override fun Run(table: List<OperatorItem>) {
 
+        //Icon depends on the stored Model data key ("بردگیم" / "کنسول").
+        //آیکون بر اساس کلید ذخیره‌شدهٔ Model («بردگیم» یا «کنسول») انتخاب می‌شود.
         val adapterPlayer = GenericAdapter<OperatorItem>(
             data = table,
             layoutId = R.layout.item_operators,
@@ -108,7 +127,11 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                     view.findViewById<ImageView>(R.id.img_Operator).setImageResource(R.drawable.ic_operatorconsol)
                 }
             },
+            // Show operator details/stats (not implemented yet).
+            // نمایش اطلاعات/آمار اپراتور (هنوز پیاده‌سازی نشده است).
             onClick = { /* فرایند نمایش اطلاعات و آمار اپراتور */ },
+            // Edit the operator (not implemented yet).
+            // ویرایش اپراتور (هنوز پیاده‌سازی نشده است).
             onLongClick = { /* فرایند ویرایش اپراتور */ }
         )
 
@@ -117,6 +140,16 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
 
     }
 
+    //Switches the visible layout of the sheet. The argument is a DATA KEY used as a switch:
+    //  "بردگیم" / "کنسول" -> show that model's price fields,
+    //  "نمایش" -> list layout (and reload the operators),
+    //  "افزودن" -> empty add form.
+    //جابه‌جایی layout ورقه. آرگومان یک کلید داده است که به‌عنوان سوییچ استفاده می‌شود:
+    //  «بردگیم» / «کنسول» → نمایش فیلدهای قیمت همان نوع،
+    //  «نمایش» → حالت لیست (و خواندن دوبارهٔ اپراتورها)،
+    //  «افزودن» → فرم خالی افزودن.
+    //These literals are stored/compared as data — never translate them.
+    //این رشته‌ها به‌عنوان داده ذخیره/مقایسه می‌شوند — ترجمه نشوند.
     fun show(layout: String) {
         when(layout) {
             "بردگیم" -> {
@@ -154,9 +187,13 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
             }
         }
     }
+    //True when the board-game hourly price and the operator name are both filled.
+    //درست است وقتی قیمت ساعتی بردگیم و نام اپراتور هر دو پر شده باشند.
     fun isBoardGameValid() =
         binding.edtPriceBG.editText!!.text.isNotEmpty() &&
                 binding.autoCompleteOP.editText!!.text.isNotEmpty()
+    //True when all four console prices (1-4 controllers) and the operator name are filled.
+    //درست است وقتی هر چهار قیمت کنسول (۱ تا ۴ دسته) و نام اپراتور پر شده باشند.
     fun isConsoleValid() =
         binding.edtPriceCOne.editText!!.text.isNotEmpty() &&
                 binding.edtPriceCTwo.editText!!.text.isNotEmpty() &&
@@ -165,6 +202,7 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 binding.autoCompleteOP.editText!!.text.isNotEmpty()
 
     //Detaching and disconnecting from the presenter
+    //جدا شدن از پرزنتر (با چک isInitialized چون ممکن است ساخته نشده باشد)
     override fun onDetach() {
         super.onDetach()
 

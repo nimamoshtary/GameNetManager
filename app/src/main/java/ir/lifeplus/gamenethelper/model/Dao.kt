@@ -9,75 +9,109 @@ import androidx.room.RawQuery
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
 
+//Shared CRUD operations for every table: the concrete DAOs below only extend this and add queries.
+//عملیات مشترک CRUD برای همهٔ جدول‌ها؛ DAOهای پایین فقط از این ارث می‌برند و کوئری اضافه می‌کنند.
 interface BaseDao<T> {
 
     //Insert data of type T in the child class so it can be added to its Dao or replaced if duplicate.
+    //درج دادهٔ نوع T؛ اگر ردیف تکراری باشد REPLACE جایگزین می‌کند.
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(obj: T)
     //Insert data of type T in the child class where its PrimaryKey already exists in the database so the new information replaces the old.
+    //به‌روزرسانی ردیفی که کلید اصلی‌اش از قبل در دیتابیس هست؛ مقدارهای جدید جایگزین قدیمی می‌شوند.
     @Update
     suspend fun update(obj: T)
     //Insert data of type T in the child class where its PrimaryKey already exists in the system so that information is deleted.
+    //حذف ردیفی که کلید اصلی‌اش در دیتابیس موجود است.
     @Delete
     suspend fun delete(obj: T)
 
 }
 
+//Invoice table DAO.
+//DAO جدول فاکتور.
 @Dao
 interface FactureDao : BaseDao<FactureItem> {
 
     //Retrieve and return the list of all facture
+    //برگرداندن لیست همهٔ فاکتورها
     @Query("SELECT * FROM TableFacture ")
     suspend fun getAllFacture(): List<FactureItem>
     //Retrieve and return the facture with the given Id
+    //برگرداندن فاکتور با شناسهٔ داده‌شده.
+    //NULLABLE: Room may find nothing — callers must null-check (this is the duplicate-payment guard).
+    //قابل NULL: ممکن است Room چیزی پیدا نکند — صداکننده باید null چک کند (همان محافظ پرداخت تکراری).
     @Query("SELECT * FROM TableFacture WHERE id = :Id")
     suspend fun getFactureById(Id:Int): FactureItem?
     //Retrieve and return the facture for the given dates.
+    //برگرداندن فاکتورهای یک تاریخ مشخص (قالب تاریخ: yyyy-MM-dd).
     @Query("SELECT * FROM TABLEFACTURE WHERE CreateDate = :Date")
     suspend fun getFacturesByDate(Date:String) :List<FactureItem>
 
+    //Delete every invoice row (used by a reset/clear feature, not by normal flow).
+    //حذف همهٔ ردیف‌های فاکتور (برای قابلیت پاک‌سازی، نه جریان عادی).
     @Query("DELETE FROM TABLEFACTURE")
     suspend fun reset()
 
 }
 
+//Player table DAO.
+//DAO جدول بازیکن.
 @Dao
 interface PlayerDao : BaseDao<PlayerItem> {
 
     //Retrieve and return the list of all players
+    //برگرداندن لیست همهٔ بازیکنان
     @Query("SELECT * from TablePlayer")
     suspend fun getAllPlayer(): List<PlayerItem>
     //Retrieve and return the list of all player names.
+    //برگرداندن فقط نام همهٔ بازیکنان (برای auto-complete دیالوگ فاکتور).
     @Query("SELECT NAME FROM TablePlayer")
     suspend fun getTitlePlayer(): List<String>
     //Retrieve and return the player information for the given name.
+    //برگرداندن اطلاعات بازیکن با نام داده‌شده.
+    //NULLABLE: no player with that name -> null, so presenters must null-check.
+    //قابل NULL: اگر بازیکنی با آن نام نباشد null برمی‌گردد و پرزنتر باید چک کند.
     @Query("SELECT * FROM TablePlayer WHERE Name = :name")
     suspend fun getPlayerByName(name:String): PlayerItem?
 
 }
 
+//Operator table DAO.
+//DAO جدول اپراتور.
 @Dao
 interface OperatorDao : BaseDao<OperatorItem> {
 
     //Retrieve and return the list of all operators
+    //برگرداندن لیست همهٔ اپراتورها
     @Query("SELECT * from tableOperator")
     suspend fun getAllOperator(): List<OperatorItem>
     //Retrieve and return a list of column data you entered (X), sorted by the column you specified (X).
+    //برگرداندن مقادیر ستون داده‌شده، مرتب‌شده بر اساس ستون انتخابی — پیاده‌سازی توسط Repository.
     @RawQuery
     suspend fun getXSortByX(query: SupportSQLiteQuery) :List<String>
     //Retrieve and return the operator information for the given name
+    //برگرداندن اطلاعات اپراتور با نام داده‌شده.
+    //NULLABLE: no operator with that name -> null (callers null-check before using price/colour).
+    //قابل NULL: اگر اپراتوری با آن نام نباشد null (قبل از خواندن قیمت/رنگ باید چک شود).
     @Query("SELECT * FROM tableOperator WHERE Operator = :name")
     suspend fun getOperatorByName(name:String): OperatorItem?
 
 }
 
+//Daily statistics table DAO (one row per date).
+//DAO جدول آمار روزانه (یک ردیف برای هر تاریخ).
 @Dao
 interface StatisticDao : BaseDao<StatisticItem> {
 
     //Retrieve and return the list of all statistics
+    //برگرداندن لیست همهٔ ردیف‌های آمار
     @Query("SELECT * FROM tableStatistic")
     suspend fun getAllStatistic() :List<StatisticItem>
     //Retrieve and return the date statistics you entered
+    //برگرداندن آمار یک تاریخ مشخص؛ NULLABLE اگر آن روز ثبت نشده باشد
+    // (HomePresenter creates the row with zeros when it is missing).
+    //اگر آن روز ثبت نشده باشد null برمی‌گردد (HomePresenter ردیفِ صفر می‌سازد).
     @Query("SELECT * FROM tableStatistic WHERE date = :statisticsDate")
     suspend fun getStatisticByDate( statisticsDate:String) :StatisticItem?
 
