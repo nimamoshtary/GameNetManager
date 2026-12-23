@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Local IDE / tooling / project docs (not part of the app)
+.idea/
+.opencode/
+AGENTS.md
+founder/
+
