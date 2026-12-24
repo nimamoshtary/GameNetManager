@@ -116,3 +116,15 @@ interface StatisticDao : BaseDao<StatisticItem> {
     suspend fun getStatisticByDate( statisticsDate:String) :StatisticItem?
 
 }
+
+//Weekly report table DAO (one row per closed week, keyed by its Saturday date).
+//DAO جدول گزارش هفتگی (یک ردیف برای هر هفتهٔ بسته‌شده، با کلید تاریخ شنبه).
+@Dao
+interface WeeklyDao : BaseDao<WeeklyItem> {
+
+    //Return the report of a week (keyed by its Saturday date) or null when that week is not closed yet
+    //برگرداندن گزارش یک هفته (با کلید تاریخ شنبهٔ آن)؛ اگر آن هفته هنوز بسته نشده باشد null برمی‌گردد
+    @Query("SELECT * FROM tableWeekly WHERE weekStart = :weekStart")
+    suspend fun getWeekByStart(weekStart: String): WeeklyItem?
+
+}

@@ -1,6 +1,7 @@
 package ir.lifeplus.gamenethelper.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 
@@ -85,9 +86,9 @@ data class Achievment(
 )
 //}
 
-//A table of Factures. Data in this table is deleted every week after statistics are recorded in the statistics table
-//جدول فاکتورها. هر هفته بعد از ثبت آمار در جدول آمار، داده‌های این جدول پاک می‌شوند
-@Entity("tableFacture")
+//A table of Factures. Rows are NEVER deleted anymore; the CreateDate index keeps date lookups fast as the table grows.
+//جدول فاکتورها. دیگر هیچ ردیفی حذف نمی‌شود؛ ایندکس CreateDate باعث می‌شود جستجوی تاریخ با بزرگ شدن جدول هم سریع بماند.
+@Entity("tableFacture", indices = [Index(value = ["CreateDate"])])
 data class FactureItem(
     //A unique ID that is sequentially assigned to factures
     //شناسهٔ یکتای فاکتور، به‌صورت ترتیبی
@@ -208,6 +209,54 @@ data class StatisticItem(
     //Number of invoices recorded on this day
     //تعداد فاکتورهای ثبت‌شده در این روز
     val FactureCount: Int
+)
+
+//A table that closes one row per week (Saturday to Friday of the previous week) and never deletes anything.
+//Inserted with REPLACE so re-running the report for the same week overwrites instead of duplicating.
+//جدول گزارش هفتگی: هر هفته (شنبه تا جمعهٔ هفتهٔ قبل) یک ردیف ذخیره می‌شود و هیچ‌چیز پاک نمی‌شود.
+//با REPLACE درج می‌شود تا اجرای دوبارهٔ گزارش همان هفته ردیف تکراری نسازد.
+@Entity("tableWeekly")
+data class WeeklyItem(
+    //Saturday date (yyyy-MM-dd) that starts the week — primary key of the report row
+    //تاریخ شنبه (yyyy-MM-dd) که هفته با آن شروع می‌شود — کلید اصلی ردیف گزارش
+    @PrimaryKey
+    val weekStart: String,
+    //Friday date (yyyy-MM-dd) that ends the week
+    //تاریخ جمعه (yyyy-MM-dd) که هفته با آن تمام می‌شود
+    val weekEnd: String,
+    //Total revenue of the week (sum of Price)
+    //جمع درآمد هفته (مجموع Price)
+    val TotalRevenue: Int = 0,
+    //Total expenses of the week (sum of daily PriceSpent; stays 0 until expense entry exists)
+    //جمع مخارج هفته (مجموع PriceSpent روزانه؛ تا بخش هزینه ساخته نشود صفر می‌ماند)
+    val TotalExpenses: Int = 0,
+    //Total number of factures in the week
+    //جمع تعداد فاکتورهای هفته
+    val FactureCount: Int = 0,
+    //Total visitors of the week (sum of daily PlayerCount from tableStatistic — counts days with no data as 0)
+    //جمع تعداد حضور مشتریان در هفته (مجموع PlayerCount روزانه از tableStatistic؛ روزِ بدون داده صفر حساب می‌شود)
+    val VisitorCount: Int = 0,
+    //Total hours played on ALL operators in the week
+    //جمع ساعت بازی‌شده در همهٔ اپراتورها در این هفته
+    val TotalHours: Double = 0.0,
+    //Name of the most popular operator (the one with the most customers that week)
+    //نام محبوب‌ترین اپراتور (بیشترین مشتری در این هفته)
+    val PopularOperator: String?=null,
+    //Number of customers who played with the popular operator that week
+    //تعداد مشتریانی که در این هفته با محبوب‌ترین اپراتور بازی کردند
+    val PopularOperatorPlayers: Int = 0,
+    //Name of the operator where customers spent the most hours (the most comfortable one)
+    //نام راحت‌ترین اپراتور (بیشترین ساعتی که مشتریان در آن گذراندند)
+    val ComfortableOperator: String?=null,
+    //Hours customers spent on the comfortable operator that week
+    //میزان ساعتی که مشتریان در راحت‌ترین اپراتور گذراندند
+    val ComfortableOperatorHours: Double = 0.0,
+    //Date (yyyy-MM-dd) with the most factures in the week
+    //تاریخ پرفاکتورترین روز هفته
+    val BusiestDay: String?=null,
+    //Date (yyyy-MM-dd) with the highest revenue in the week
+    //تاریخ پردرآمدترین روز هفته
+    val RichestDay: String?=null
 )
 
 //One slide of the intro onboarding pager (title + image).

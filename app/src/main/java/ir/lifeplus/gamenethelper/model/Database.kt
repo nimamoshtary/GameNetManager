@@ -5,48 +5,88 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.room.migration.Migration
 
-//Room database definition: all entities of the app and the single entry point to get the instance.
-//تعریف دیتابیس Room: همهٔ entityهای اپ و تنها نقطهٔ دسترسی برای گرفتن instance آن.
+//Room database definition: all entities of the app and the single entry point to get the instance
+//تعریف دیتابیس Room: همهٔ entityهای اپ و تنها نقطهٔ دسترسی برای گرفتن instance آن
 @Database(
-    entities = [PlayerItem::class,FactureItem::class,OperatorItem::class,StatisticItem::class],
-    version = 22,
+    entities = [PlayerItem::class,FactureItem::class,OperatorItem::class,StatisticItem::class,WeeklyItem::class],
+    version = 23,
     exportSchema = false)
-//Converters maps Room unsupported types (e.g. List <-> String) to storable columns.
-//Converters نوع‌های پشتیبانی‌نشدهٔ Room (مثل List <-> String) را به ستون قابل ذخیره تبدیل می‌کند.
+//Converters maps Room unsupported types (e.g. List <-> String) to storable columns
+//Converters نوع‌های پشتیبانی‌نشدهٔ Room (مثل List <-> String) را به ستون قابل ذخیره تبدیل می‌کند
 @TypeConverters(Converters::class)
 abstract class database :RoomDatabase(){
 
-    //One DAO per table; every read/write of the app goes through these.
-    //یک DAO برای هر جدول؛ همهٔ خواندن/نوشتن‌های اپ از این‌ها می‌گذرد.
+    //One DAO per table; every read/write of the app goes through these
+    //یک DAO برای هر جدول؛ همهٔ خواندن/نوشتن‌های اپ از این‌ها می‌گذرد
     abstract val  FactureDao: FactureDao
     abstract val  PlayerDao: PlayerDao
     abstract val  OperatorDao: OperatorDao
     abstract val  StatisticDao: StatisticDao
+    abstract val  WeeklyDao: WeeklyDao
 
     companion object{
 
-        //Holds the one and only database instance. @Volatile makes the write visible to other threads.
-        //نگهدارندهٔ تنها instance دیتابیس. @Volatile باعث می‌شود نوشتن برای بقیهٔ threadها دیده شود.
+        //Migration 22 -> 23: adds the CreateDate index (keeps date lookups fast now that factures are never deleted)
+        //and the weekly report table. ONLY creates things — never DROP/DELETE, so existing user data stays intact.
+        //مهاجرت ۲۲ → ۲۳: ایندکس CreateDate (تا جستجوی تاریخ با حذف نشدن فاکتورها سریع بماند)
+        //و جدول گزارش هفتگی را می‌سازد. فقط CREATE اجرا می‌کند — هیچ DROP/DELETE ای در کار نیست
+        //تا دیتای قبلی کاربرها دست‌نخورده بماند.
+        //IMPORTANT: index name and column types must match the @Entity definitions exactly or Room throws
+        //نکتهٔ مهم: نام ایندکس و نوع ستون‌ها باید دقیقاً با @Entityها یکی باشند وگرنه Room خطا می‌دهد
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                //Index on the facture date — the table only ever grows from now on
+                //ایندکس تاریخ فاکتور — از این به بعد این جدول فقط رشد می‌کند
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_tableFacture_CreateDate` ON `tableFacture` (`CreateDate`)")
+                //Weekly report table: one row per closed Saturday-to-Friday week
+                //جدول گزارش هفتگی: یک ردیف برای هر هفتهٔ بسته‌شدهٔ شنبه تا جمعه
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tableWeekly` (" +
+                        "`weekStart` TEXT NOT NULL, " +
+                        "`weekEnd` TEXT NOT NULL, " +
+                        "`TotalRevenue` INTEGER NOT NULL, " +
+                        "`TotalExpenses` INTEGER NOT NULL, " +
+                        "`FactureCount` INTEGER NOT NULL, " +
+                        "`VisitorCount` INTEGER NOT NULL, " +
+                        "`TotalHours` REAL NOT NULL, " +
+                        "`PopularOperator` TEXT, " +
+                        "`PopularOperatorPlayers` INTEGER NOT NULL, " +
+                        "`ComfortableOperator` TEXT, " +
+                        "`ComfortableOperatorHours` REAL NOT NULL, " +
+                        "`BusiestDay` TEXT, " +
+                        "`RichestDay` TEXT, " +
+                        "PRIMARY KEY(`weekStart`))"
+                )
+            }
+        }
+
+        //Holds the one and only database instance. @Volatile makes the write visible to other threads
+        //نگهدارندهٔ تنها instance دیتابیس. @Volatile باعث می‌شود نوشتن برای بقیهٔ threadها دیده شود
         @Volatile
         private var databasee: database? = null
 
-        //Thread-safe accessor: builds the database on the first call and returns the cached one afterwards.
-        //دسترسی امن از نظر thread: در اولین فراخوانی دیتابیس ساخته می‌شود و بعد همان نسخهٔ ذخیره‌شده برمی‌گردد.
+        //Thread-safe accessor: builds the database on the first call and returns the cached one afterwards
+        //دسترسی امن از نظر thread: در اولین فراخوانی دیتابیس ساخته می‌شود و بعد همان نسخهٔ ذخیره‌شده برمی‌گردد
         fun getdb(context: Context): database {
 
             synchronized(this){
 
                 var instance= databasee
                 if(instance==null){
-                    //allowMainThreadQueries() intentionally removed: every DAO call is suspend now,
-                    //so the main thread never blocks on SQLite.
-                    //allowعمداً حذف شد: همهٔ DAOها حالا suspend هستند،
-                    //پس main thread هیچ‌وقت پشت SQLite معطل نمی‌شود.
+                    //allowMainThreadQueries() intentionally removed: every DAO call is suspend now
+                    //so the main thread never blocks on SQLite
+                    //allowعمداً حذف شد: همهٔ DAOها حالا suspend هستند
+                    //پس main thread هیچ‌وقت پشت SQLite معطل نمی‌شود
                     instance= Room.databaseBuilder(context.applicationContext,
                         database::class.java,"DB")
-                        //Do not wipe existing user data if the schema version does not match.
-                        //اگر نسخهٔ schema یکسان نبود، دیتای کاربر پاک نشود.
+                        //Run hand-written migrations on version upgrade so existing user data survives
+                        //اجرای migration دستی هنگام ارتقای نسخه تا دیتای موجود کاربر حفظ شود
+                        .addMigrations(MIGRATION_22_23)
+                        //Do not wipe existing user data if the schema version does not match
+                        //اگر نسخهٔ schema یکسان نبود، دیتای کاربر پاک نشود
                         .fallbackToDestructiveMigration(false)
                         .build()
                     databasee = instance
