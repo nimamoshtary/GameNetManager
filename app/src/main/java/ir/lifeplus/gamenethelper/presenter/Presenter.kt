@@ -354,7 +354,9 @@ class FacturePresenter : ContractPV.FacturePresenter {
         operatorColors = tableOperator!!.getAllOperator()
             .associate { it.Operator to colorForModel(it.Model) }
 
-        val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date()).toString()
+        //Date format MUST match PayFacture / HomePresenter (yyyy-MM-dd, en/IR) so the row is found.
+        //قالب تاریخ باید با PayFacture و HomePresenter یکی باشد تا ردیف پیدا شود (ارقام لاتین).
+        val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format( Date()).toString()
 
         //Only today's factures are listed (the weekly reset deletes older rows).
         //فقط فاکتورهای امروز نمایش داده می‌شوند (ریست هفتگی ردیف‌های قدیمی را حذف می‌کند).
@@ -371,7 +373,9 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         if (View == null || tableFacture == null) return
 
-        val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date()).toString()
+        //Same date format as AddNewFacture (yyyy-MM-dd, en/IR) or today's factures would not match.
+        //همان قالب تاریخ AddNewFacture تا فاکتورهای امروز پیدا شوند.
+        val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format( Date()).toString()
 
         View!!.Run( tableFacture!!.getFacturesByDate(SDF) )
 
@@ -429,7 +433,9 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //تبدیل دقیقه‌های مکث واردشده به ساعت (نوع Double، حداکثر دو رقم اعشار)؛ اگر خالی بود "0"
         val PausedTime = if( viewd.edtPausedTime.editText!!.text.isNullOrEmpty() )  "0"  else  String.format(Locale.US,"%.2f", viewd.edtPausedTime.editText!!.text.toString().toDouble()/60.00)
 
-        val SDF = SimpleDateFormat("yyyy-MM-dd").format( Date() ).toString()
+        //CreateDate uses the SAME format as the facture queries (yyyy-MM-dd, en/IR) — Latin digits only.
+        //CreateDate با همان قالب کوئری‌های فاکتور ساخته می‌شود تا ردیف همیشه پیدا شود.
+        val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format( Date() ).toString()
 
         var PlayedTime :Double = 0.00
         var PlayedTimeS :String = "0.00"
