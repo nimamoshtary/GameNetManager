@@ -259,6 +259,20 @@ data class WeeklyItem(
     val RichestDay: String?=null
 )
 
+//Query result (NOT a table): per-operator totals of a date range, used for the 7-day operator display
+//و نتیجهٔ کوئری (نه جدول): جمع هر اپراتور در یک بازهٔ تاریخ، برای نمایش اپراتورهای ۷ روز اخیر
+data class OperatorWeekStat(
+    //Operator name (stored data key: "بردگیم" or "کنسول") — never translate
+    //نام اپراتور (کلید ذخیره‌شده: «بردگیم» یا «کنسول») — ترجمه نشود
+    val Operator: String,
+    //Sum of PlayerCount (player-visits) for that operator in the range
+    //مجموع PlayerCount (بازدید بازیکن) آن اپراتور در بازه
+    val Players: Int,
+    //Sum of played hours (PlayedTimeH cast to REAL) for that operator in the range
+    //مجموع ساعت بازی (PlayedTimeH تبدیل‌شده به REAL) آن اپراتور در بازه
+    val Hours: Double
+)
+
 //One slide of the intro onboarding pager (title + image).
 //یک صفحهٔ اینترو (عنوان + تصویر).
 data class IntroSlide(

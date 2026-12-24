@@ -48,10 +48,18 @@ interface FactureDao : BaseDao<FactureItem> {
     @Query("SELECT * FROM TABLEFACTURE WHERE CreateDate = :Date")
     suspend fun getFacturesByDate(Date:String) :List<FactureItem>
 
-    //Delete every invoice row (used by a reset/clear feature, not by normal flow).
-    //حذف همهٔ ردیف‌های فاکتور (برای قابلیت پاک‌سازی، نه جریان عادی).
-    @Query("DELETE FROM TABLEFACTURE")
-    suspend fun reset()
+    //Retrieve all factures of a date range (used by the weekly report; the CreateDate index keeps this fast)
+    //برگرداندن همهٔ فاکتورهای یک بازهٔ تاریخ (برای گزارش هفتگی؛ ایندکس CreateDate این را سریع نگه می‌دارد)
+    @Query("SELECT * FROM TABLEFACTURE WHERE CreateDate BETWEEN :fromDate AND :toDate ORDER BY CreateDate")
+    suspend fun getFacturesBetween(fromDate: String, toDate: String): List<FactureItem>
+
+    //Per-operator totals of a date range: player-visits and exact played hours (PlayedTimeH is a decimal string)
+    //جمع هر اپراتور در یک بازهٔ تاریخ: بازدید بازیکن و ساعت دقیق بازی (PlayedTimeH رشتهٔ اعشاری است)
+    @Query("SELECT Operator, SUM(PlayerCount) AS Players, SUM(CAST(PlayedTimeH AS REAL)) AS Hours FROM TABLEFACTURE WHERE CreateDate BETWEEN :fromDate AND :toDate GROUP BY Operator ORDER BY Players DESC, Hours DESC")
+    suspend fun getOperatorStatsBetween(fromDate: String, toDate: String): List<OperatorWeekStat>
+
+    //NOTE: the old DELETE (reset) query was removed on purpose — factures are never deleted anymore.
+    //نکته: کوئری DELETE قبلی (reset) عمداً حذف شد — فاکتورها دیگر هرگز پاک نمی‌شوند.
 
 }
 
@@ -114,6 +122,11 @@ interface StatisticDao : BaseDao<StatisticItem> {
     //اگر آن روز ثبت نشده باشد null برمی‌گردد (HomePresenter ردیفِ صفر می‌سازد).
     @Query("SELECT * FROM tableStatistic WHERE date = :statisticsDate")
     suspend fun getStatisticByDate( statisticsDate:String) :StatisticItem?
+
+    //All daily statistics of a date range (used by the weekly report; at most one row per day)
+    //همهٔ آمار روزانهٔ یک بازهٔ تاریخ (برای گزارش هفتگی؛ حداکثر یک ردیف برای هر روز)
+    @Query("SELECT * FROM tableStatistic WHERE date BETWEEN :fromDate AND :toDate ORDER BY date")
+    suspend fun getStatisticsBetween(fromDate: String, toDate: String): List<StatisticItem>
 
 }
 

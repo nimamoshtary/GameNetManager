@@ -23,6 +23,8 @@ import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.model.Repository
 import ir.lifeplus.gamenethelper.model.StatisticDao
 import ir.lifeplus.gamenethelper.model.StatisticItem
+import ir.lifeplus.gamenethelper.model.WeeklyDao
+import ir.lifeplus.gamenethelper.model.WeeklyItem
 import ir.lifeplus.gamenethelper.model.database
 import ir.lifeplus.gamenethelper.view.HomeFragment
 import ir.lifeplus.gamenethelper.view.PayModel
@@ -31,7 +33,6 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 
@@ -66,6 +67,7 @@ class HomePresenter :ContractPV.HomePresenter{
     var tableStatic :StatisticDao ?=null
     var tableOperator :OperatorDao ?=null
     var tableFacture :FactureDao ?=null
+    var tableWeekly :WeeklyDao ?=null
 
     var TodaysStatistic :StatisticItem ?=null
 
@@ -81,89 +83,87 @@ class HomePresenter :ContractPV.HomePresenter{
         tableStatic = db.StatisticDao
         tableOperator = db.OperatorDao
         tableFacture = db.FactureDao
+        tableWeekly = db.WeeklyDao
 
         val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
 
-        //Check if it is Saturday or not
-        //بررسی اینکه امروز شنبه هست یا نه
-        val todayIsSaturday = LocalDate.now().dayOfWeek == DayOfWeek.SATURDAY
-
-        //اپراتورها و فاکتورها در یک تراکنش اتمیک ریست می‌شوند تا وسط کار دیتای نیمه‌کاره نماند
-        //Operators and factures are reset inside one atomic transaction so a crash can never
-        //leave half-reset data behind.
+        //Close the last completed week (Saturday to Friday) once and store it as ONE report row.
+        //Factures and daily statistics are NEVER deleted anymore; this replaced the old weekly reset.
+        //بستن آخرین هفتهٔ کامل (شنبه تا جمعه) یک بار و ذخیرهٔ آن به‌صورت یک ردیف گزارش.
+        //فاکتورها و آمار روزانه دیگر هرگز پاک نمی‌شوند؛ این کار جایگزین ریست هفتگی قدیمی شده است.
         db.withTransaction {
 
-            //If it is Saturday or 7 days have passed since the last operator statistics reset, all operator statistics will be reset
-            //اگر شنبه باشد یا ۷ روز از آخرین صفر شدن آمار اپراتور گذشته باشد، آمار همهٔ اپراتورها صفر می‌شود
-            //پاکسازی فاکتورها فقط یک بار و بعد از حلقه انجام می‌شود (قبلاً داخل حلقه و به تعداد اپراتورهای مستعد ریست تکرار می‌شد)
-            //Facture cleanup runs only once after the loop (it used to run inside the loop,
-            //once per operator that needed a reset).
-            var needsFactureReset = false
-            tableOperator!!.getAllOperator().forEach { operator ->
+            val today = LocalDate.now()
 
-                //lastcleanup از نوع String? است؛ اگر خالی یا خراب باشد به‌جای کرش، از امروز شروع می‌شود
-                //lastcleanup is String?; when it is empty or unparsable the reset starts from
-                //today instead of crashing.
-                val lastCleanup = try {
-                    operator.lastcleanup?.let { LocalDate.parse(it) }
-                } catch (e: Exception) {
-                    null
-                }
+            //End of the last completed week = the most recent Friday strictly before today.
+            //When today IS Friday, that Friday is not over yet, so step back one week.
+            //پایان آخرین هفتهٔ کامل = نزدیک‌ترین جمعهٔ قبل از امروز.
+            //اگر امروز جمعه باشد، همان جمعه هنوز تمام نشده، پس یک هفته به عقب می‌رویم.
+            val weekEndLd = today.with(DayOfWeek.FRIDAY).let { if (!it.isBefore(today)) it.minusDays(7) else it }
+            val weekStartLd = weekEndLd.minusDays(6)
+            //LocalDate.toString() is exactly yyyy-MM-dd — the same format used everywhere else
+            //LocalDate.toString() دقیقاً yyyy-MM-dd است — همان قالبی که همه‌جا استفاده می‌شود
+            val weekStart = weekStartLd.toString()
+            val weekEnd = weekEndLd.toString()
 
-                var updatedOperator = operator
-                //Three reset paths: never cleaned yet / Saturday (weekly) / 7 days elapsed.
-                //سه مسیر ریست: هرگز پاک نشده / شنبه (هفتگی) / گذشتن ۷ روز.
-                if ( lastCleanup == null ) {
+            //Already closed -> stop (idempotent: every app open re-checks the same week)
+            //از قبل بسته شده → توقف (ایدمپوتنت: هر بار باز شدن اپ همان هفته را چک می‌کند)
+            if (tableWeekly!!.getWeekByStart(weekStart) == null) {
 
-                    updatedOperator = operator.copy(
-                        CountPlayer = 0,
-                        TimePlayed = 0,
-                        lastcleanup = LocalDate.now().toString()
+                //One small indexed read per source; no full-table scan anywhere
+                //یک خواندن کوچک و ایندکس‌شده از هر منبع؛ هیچ full scan ای در کار نیست
+                val weekStatistics = tableStatic!!.getStatisticsBetween(weekStart, weekEnd)
+                val weekFactures = tableFacture!!.getFacturesBetween(weekStart, weekEnd)
+
+                //A week the app was never opened has no data -> no report row is written
+                //هفته‌ای که اپ اصلاً باز نشده داده‌ای ندارد → ردیف گزارشی نوشته نمی‌شود
+                if (weekStatistics.isNotEmpty() || weekFactures.isNotEmpty()) {
+
+                    //Per-operator totals for the popular/comfortable fields (one grouped query)
+                    //جمع هر اپراتور برای فیلدهای محبوب/راحت (یک کوئری گروه‌بندی‌شده)
+                    val operatorStats = tableFacture!!.getOperatorStatsBetween(weekStart, weekEnd)
+
+                    //Popular = most player-visits; comfortable = most played hours
+                    //محبوب‌ترین = بیشترین بازدید بازیکن؛ راحت‌ترین = بیشترین ساعت بازی
+                    val popular = operatorStats.maxByOrNull { it.Players }
+                    val comfortable = operatorStats.maxByOrNull { it.Hours }
+
+                    //Day with the most factures written (by CreateDate; on a tie the earlier day wins)
+                    //پرفاکتورترین روز (بر اساس CreateDate؛ در تساوی روزِ زودتر برنده می‌شود)
+                    val busiest = weekFactures.groupingBy { it.CreateDate }.eachCount()
+                        .maxWithOrNull(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+
+                    //Day with the most money received (daily statistics; days with zero income are skipped)
+                    //پردرآمدترین روز (از آمار روزانه؛ روزهای بدون درآمد رد می‌شوند)
+                    val richest = weekStatistics.filter { it.Pricereceived > 0 }
+                        .maxWithOrNull(compareByDescending<StatisticItem> { it.Pricereceived }.thenBy { it.date })
+
+                    //INSERT OR REPLACE: re-running for the same week overwrites instead of duplicating
+                    //INSERT OR REPLACE: اجرای دوباره برای همان هفته بازنویسی می‌کند، نه ردیف تکراری
+                    tableWeekly!!.insert(
+                        WeeklyItem(
+                            weekStart = weekStart,
+                            weekEnd = weekEnd,
+                            //Revenue/expenses/visitors come from the daily statistics rows
+                            //درآمد/مخارج/بازدیدکنندگان از ردیف‌های آمار روزانه می‌آیند
+                            TotalRevenue = weekStatistics.sumOf { it.Pricereceived },
+                            TotalExpenses = weekStatistics.sumOf { it.PriceSpent },
+                            //Invoice count and exact hours come from the factures themselves
+                            //تعداد فاکتور و ساعت دقیق از خودِ فاکتورها می‌آیند
+                            FactureCount = weekFactures.size,
+                            VisitorCount = weekStatistics.sumOf { it.PlayerCount },
+                            TotalHours = weekFactures.sumOf { it.PlayedTimeH.toDouble() },
+                            PopularOperator = popular?.Operator,
+                            PopularOperatorPlayers = popular?.Players ?: 0,
+                            ComfortableOperator = comfortable?.Operator,
+                            ComfortableOperatorHours = comfortable?.Hours ?: 0.0,
+                            BusiestDay = busiest?.key,
+                            RichestDay = richest?.date
+                        )
                     )
 
-                    needsFactureReset = true
-
-                } else if ( todayIsSaturday ) {
-
-                    if ( lastCleanup != LocalDate.now() ) {
-
-                        updatedOperator = operator.copy(
-                            CountPlayer = 0,
-                            TimePlayed = 0,
-                            lastcleanup = LocalDate.now().toString()
-                        )
-
-                        needsFactureReset = true
-
-                    }
-
-                } else {
-
-                    val daySinceReset = ChronoUnit.DAYS.between(lastCleanup, LocalDate.now())
-                    if ( daySinceReset >= 7 ) {
-
-                        val newResetData = lastCleanup.plusDays(7)
-                        updatedOperator = operator.copy(
-                            CountPlayer = 0,
-                            TimePlayed = 0,
-                            lastcleanup = newResetData.toString()
-                        )
-
-                        needsFactureReset = true
-
-                    }
-
                 }
 
-                tableOperator!!.insert(updatedOperator)
-
-            }
-
-            //حذف همهٔ فاکتورها: فقط یک بار در هر چرخهٔ هفتگی، حتی اگر چند اپراتور هم‌زمان مستعد ریست باشند
-            //Delete all factures: only once per weekly cycle, even if several operators needed
-            //a reset at the same time.
-            if ( needsFactureReset ) {
-                tableFacture!!.reset()
             }
 
         }
@@ -175,12 +175,24 @@ class HomePresenter :ContractPV.HomePresenter{
                 tableStatic!!.insert(it)
             }
 
-        //Operators are sorted by the longest playtime by players and the highest number of players using them, then delivered to the view for display
-        //اپراتورها بر اساس بیشترین ساعت بازی و بیشترین تعداد بازیکن مرتب و به نما تحویل داده می‌شوند
-        val popularOperators = Repository(tableOperator!!).getXSortByX("Operator", "CountPlayer")
-        val mostCountPlayers = Repository(tableOperator!!).getXSortByX("CountPlayer", "CountPlayer")
-        val comfortableOperators = Repository(tableOperator!!).getXSortByX("Operator", "TimePlayed")
-        val mostTimePlayed = Repository(tableOperator!!).getXSortByX("TimePlayed", "TimePlayed")
+        //Operators are shown from the LAST 7 DAYS of factures. The weekly counters (CountPlayer/TimePlayed)
+        //are never reset anymore, so their lifetime totals would keep growing forever and mislead the display.
+        //نمایش اپراتورها از ۷ روز اخیر فاکتورها. شمارنده‌های هفتگی (CountPlayer/TimePlayed) دیگر صفر
+        //نمی‌شوند، پس جمعِ همیشگی آن‌ها برای نمایش گمراه‌کننده می‌شود و ابدی بالا می‌رود.
+        //LocalDate.toString() and SDF are both yyyy-MM-dd, so BETWEEN compares correctly.
+        //هر دوی LocalDate.toString() و SDF قالب yyyy-MM-dd دارند، پس BETWEEN درست مقایسه می‌کند.
+        val sevenDaysAgo = LocalDate.now().minusDays(6).toString()
+        val last7Days = tableFacture!!.getOperatorStatsBetween(sevenDaysAgo, SDF)
+
+        //The query already returns rows ordered by player-visits (most popular first).
+        //خودِ کوئری ردیف‌ها را بر اساس بازدید بازیکن مرتب برمی‌گرداند (محبوب‌ترین اول).
+        val popularOperators = last7Days.map { it.Operator }
+        val mostCountPlayers = last7Days.map { it.Players }
+        //Comfortable list is re-sorted by played hours instead.
+        //فهرست راحت‌ترین‌ها به‌جای آن بر اساس ساعت بازی مرتب می‌شود.
+        val byHours = last7Days.sortedByDescending { it.Hours }
+        val comfortableOperators = byHours.map { it.Operator }
+        val mostTimePlayed = byHours.map { it.Hours.toInt() }
 
         View!!.Run(TodaysStatistic!!,popularOperators,mostCountPlayers,comfortableOperators,mostTimePlayed)
 
