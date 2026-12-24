@@ -27,8 +27,8 @@ android {
         applicationId = "ir.lifeplus.gamenethelper"
         minSdk = 23
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
 
         buildConfigField("String", "TELEGRAM_BOT_TOKEN", "\"$telegramToken\"")
         buildConfigField("String", "TELEGRAM_CHAT_ID", "\"$telegramChat\"")
