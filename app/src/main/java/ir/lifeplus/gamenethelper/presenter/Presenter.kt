@@ -738,35 +738,27 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
     }
 
-    //Retrieve the operator information from the board‑game type and store it. The last cleanup date of this operator is the same as the others
-    //ساخت و ذخیرهٔ اپراتور نوع بردگیم؛ تاریخ آخرین پاک‌سازی همان تاریخ بقیهٔ اپراتورها می‌شود
-    //تا اپراتور تازه وسط هفته باعث ریست زودرس بقیه نشود
+    //Retrieve the operator information from the board‑game type and store it
+    //ساخت و ذخیرهٔ اپراتور نوع بردگیم
     @SuppressLint("NewApi")
     override suspend fun AddOperatorBoardGame(operator: String, price: Int) {
-
-        //Inherit the cleanup date of the last operator (or today when the table is empty).
-        //به‌ارث بردن تاریخ پاک‌سازی آخرین اپراتور (یا امروز وقتی جدول خالی است).
-        val LastCleanup = if(tableOperator!!.getAllOperator().size >= 1) tableOperator!!.getAllOperator().last().lastcleanup else LocalDate.now().toString()
 
         val item = OperatorItem(
             Operator = operator,
             //Stored data key — never translate.
             //کلید ذخیره‌شدهٔ داده — ترجمه نشود.
             Model = "بردگیم",
-            CostByCountPlayer = price,
-            lastcleanup = LastCleanup
+            CostByCountPlayer = price
         )
 
         tableOperator!!.insert(item)
 
     }
 
-    //Retrieve the operator information from the consol type and store it. The last cleanup date of this operator is the same as the others
-    //ساخت و ذخیرهٔ اپراتور نوع کنسول با چهار قیمت (۱ تا ۴ دسته)؛ تاریخ پاک‌سازی مثل بقیه
+    //Retrieve the operator information from the consol type and store it
+    //ساخت و ذخیرهٔ اپراتور نوع کنسول با چهار قیمت (۱ تا ۴ دسته)
     @SuppressLint("NewApi")
     override suspend fun AddOperatorConsol(operator: String, price: List<Int>) {
-
-        val LastCleanup = if(tableOperator!!.getAllOperator().size >= 1) tableOperator!!.getAllOperator().last().lastcleanup else LocalDate.now().toString()
 
         val item = OperatorItem(
             Operator = operator,
@@ -778,8 +770,7 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
             CostConsoleSingelController = price[0],
             CostConsoleTwoController = price[1],
             CostConsoleThreeController = price[2],
-            CostConsoleFourController = price[3],
-            lastcleanup = LastCleanup
+            CostConsoleFourController = price[3]
         )
 
         tableOperator!!.insert(item)

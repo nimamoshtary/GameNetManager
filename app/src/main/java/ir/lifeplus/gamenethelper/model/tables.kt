@@ -144,8 +144,8 @@ data class FactureItem(
     //وضعیت پرداخت فاکتور
     val Status: Boolean = false)
 
-//A table of Operators. Operator stats reset weekly after report submission
-//جدول اپراتورها. آمار اپراتور هر هفته بعد از ارسال گزارش صفر می‌شود
+//A table of Operators. CountPlayer/TimePlayed are lifetime totals now (never reset); the display reads the last 7 days of factures instead.
+//جدول اپراتورها. CountPlayer/TimePlayed حالا جمعِ همیشگی هستند (هرگز صفر نمی‌شوند)؛ نمایش به‌جای آن از ۷ روز اخیر فاکتورها می‌خواند.
 @Entity("tableOperator")
 data class OperatorItem(
     //A unique ID that is sequentially assigned to operators
@@ -158,11 +158,11 @@ data class OperatorItem(
     //Operator type
     //نوع اپراتور — کلید داده: "بردگیم" یا "کنسول"؛ در when مقایسه می‌شود، ترجمه نشود
     val Model: String,
-    //Number of players who played with this operator this week
-    //تعداد بازیکنان این اپراتور در هفتهٔ جاری
+    //Lifetime number of players who played with this operator (only incremented by PayFacture, never reset)
+    //جمع همیشگی بازیکنان این اپراتور (فقط PayFacture زیادش می‌کند، هرگز صفر نمی‌شود)
     val CountPlayer: Int?=0,
-    //Hours played with the operator this week
-    //ساعت بازی با این اپراتور در هفتهٔ جاری
+    //Lifetime hours played with the operator (only incremented by PayFacture, never reset)
+    //جمع همیشگی ساعت بازی با این اپراتور (فقط PayFacture زیادش می‌کند، هرگز صفر نمی‌شود)
     val TimePlayed: Int?=0,
     //Cost in operators of type boardgame and billiard, calculated as (hourly rate * number of players)
     //هزینهٔ اپراتورهای بردگیم/بلیارد: (قیمت ساعتی × تعداد بازیکن)
@@ -178,10 +178,10 @@ data class OperatorItem(
     val CostConsoleThreeController: Int?=null,
     //Cost in operators of type console and video game system, calculated based on the time four controllers or devices are used
     //هزینهٔ کنسول با چهار دسته
-    val CostConsoleFourController: Int?=null,
-    //Date of last statistics reset for this operator.
-    //تاریخ آخرین صفر شدن آمار این اپراتور (برای جلوگیری از صفر شدن دوباره در همان هفته)
-    val lastcleanup: String?=null)
+    val CostConsoleFourController: Int?=null)
+
+//NOTE: the lastcleanup column was removed (migration 23 -> 24): weekly resets no longer exist.
+//نکته: ستون lastcleanup حذف شد (مهاجرت ۲۳ → ۲۴): دیگر ریست هفتگی‌ای در کار نیست.
 
 //A table of Statistics. Daily statistics are stored in this table, and currently there is no cleanup plan, which may cause memory leak!!
 //جدول آمار. آمار روزانه اینجا ذخیره می‌شود و فعلاً برنامه‌ای برای پاک‌سازی ندارد؛ ممکن است رشد کند!

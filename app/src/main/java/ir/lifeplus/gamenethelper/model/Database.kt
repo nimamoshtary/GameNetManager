@@ -12,7 +12,7 @@ import androidx.room.migration.Migration
 //تعریف دیتابیس Room: همهٔ entityهای اپ و تنها نقطهٔ دسترسی برای گرفتن instance آن
 @Database(
     entities = [PlayerItem::class,FactureItem::class,OperatorItem::class,StatisticItem::class,WeeklyItem::class],
-    version = 23,
+    version = 24,
     exportSchema = false)
 //Converters maps Room unsupported types (e.g. List <-> String) to storable columns
 //Converters نوع‌های پشتیبانی‌نشدهٔ Room (مثل List <-> String) را به ستون قابل ذخیره تبدیل می‌کند
@@ -63,6 +63,49 @@ abstract class database :RoomDatabase(){
             }
         }
 
+        //Migration 23 -> 24: drops the unused lastcleanup column from tableOperator.
+        //SQLite only supports ALTER TABLE ... DROP COLUMN from 3.35 (Android 13+), and minSdk is 23,
+        //so the table is rebuilt the safe way: create new -> copy rows -> drop old -> rename.
+        //NO data is lost: every row and every other column is copied over.
+        //مهاجرت ۲۳ → ۲۴: حذف ستون بلااستفادهٔ lastcleanup از tableOperator.
+        //SQLite فقط از نسخهٔ 3.35 (اندروید ۱۳ به بعد) ALTER TABLE ... DROP COLUMN دارد و minSdk برابر ۲۳ است،
+        //پس جدول به‌صورت امن بازسازی می‌شود: ساخت جدید → کپی ردیف‌ها → حذف قدیمی → تغییر نام.
+        //هیچ داده‌ای از بین نمی‌رود: همهٔ ردیف‌ها و همهٔ ستون‌های دیگر کپی می‌شوند.
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                //Leftover from a previously interrupted run must not poison the rebuild
+                //باقی‌ماندهٔ اجرای ناتمام قبلی نباید بازسازی را خراب کند
+                db.execSQL("DROP TABLE IF EXISTS `tableOperator_new`")
+                //Same schema as the entity, WITHOUT lastcleanup (column types must match Room exactly)
+                //همان schema مربوط به entity، بدون lastcleanup (نوع ستون‌ها باید دقیقاً با Room یکی باشد)
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tableOperator_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "`Operator` TEXT NOT NULL, " +
+                        "`Model` TEXT NOT NULL, " +
+                        "`CountPlayer` INTEGER, " +
+                        "`TimePlayed` INTEGER, " +
+                        "`CostByCountPlayer` INTEGER, " +
+                        "`CostConsoleSingelController` INTEGER, " +
+                        "`CostConsoleTwoController` INTEGER, " +
+                        "`CostConsoleThreeController` INTEGER, " +
+                        "`CostConsoleFourController` INTEGER)"
+                )
+                //Copy every row and every kept column across
+                //کپی همهٔ ردیف‌ها و همهٔ ستون‌های نگه‌داشته‌شده
+                db.execSQL(
+                    "INSERT INTO `tableOperator_new` " +
+                        "(`id`,`Operator`,`Model`,`CountPlayer`,`TimePlayed`,`CostByCountPlayer`," +
+                        "`CostConsoleSingelController`,`CostConsoleTwoController`,`CostConsoleThreeController`,`CostConsoleFourController`) " +
+                        "SELECT `id`,`Operator`,`Model`,`CountPlayer`,`TimePlayed`,`CostByCountPlayer`," +
+                        "`CostConsoleSingelController`,`CostConsoleTwoController`,`CostConsoleThreeController`,`CostConsoleFourController` " +
+                        "FROM `tableOperator`"
+                )
+                db.execSQL("DROP TABLE `tableOperator`")
+                db.execSQL("ALTER TABLE `tableOperator_new` RENAME TO `tableOperator`")
+            }
+        }
+
         //Holds the one and only database instance. @Volatile makes the write visible to other threads
         //نگهدارندهٔ تنها instance دیتابیس. @Volatile باعث می‌شود نوشتن برای بقیهٔ threadها دیده شود
         @Volatile
@@ -84,7 +127,7 @@ abstract class database :RoomDatabase(){
                         database::class.java,"DB")
                         //Run hand-written migrations on version upgrade so existing user data survives
                         //اجرای migration دستی هنگام ارتقای نسخه تا دیتای موجود کاربر حفظ شود
-                        .addMigrations(MIGRATION_22_23)
+                        .addMigrations(MIGRATION_22_23, MIGRATION_23_24)
                         //Do not wipe existing user data if the schema version does not match
                         //اگر نسخهٔ schema یکسان نبود، دیتای کاربر پاک نشود
                         .fallbackToDestructiveMigration(false)
