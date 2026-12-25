@@ -171,7 +171,7 @@ class HomePresenter :ContractPV.HomePresenter{
         //If statistics for today are recorded, they will be stored in TodayStatistic, otherwise an empty data entry for today will be created in the table
         //اگر آمار امروز قبلاً ثبت شده باشد در TodaysStatistic ذخیره می‌شود؛ وگرنه یک ردیف صفر برای امروز ساخته و insert می‌شود
         TodaysStatistic = tableStatic!!.getStatisticByDate(SDF)
-            ?: StatisticItem(date = SDF, 0, 0, 0, 0, 0, 0).also {
+            ?: StatisticItem(date = SDF, 0, 0, 0, 0, 0).also {
                 tableStatic!!.insert(it)
             }
 
@@ -192,7 +192,11 @@ class HomePresenter :ContractPV.HomePresenter{
         //فهرست راحت‌ترین‌ها به‌جای آن بر اساس ساعت بازی مرتب می‌شود.
         val byHours = last7Days.sortedByDescending { it.Hours }
         val comfortableOperators = byHours.map { it.Operator }
-        val mostTimePlayed = byHours.map { it.Hours.toInt() }
+        //Shown with 2 decimals: toInt() would truncate (0.99 -> 0) and make different hours look identical.
+        //با دو رقم اعشار نمایش داده می‌شود: toInt() برش می‌زند (۰٫۹۹ ← ۰) و ساعت‌های متفاوت یکسان دیده می‌شوند.
+        //Locale.US keeps the dot and Latin digits, same as the PlayedTimeH format used elsewhere.
+        //Locale.US نقطه و ارقام لاتین را نگه می‌دارد، همان‌طور که در فرمت PlayedTimeH همه‌جا استفاده می‌شود.
+        val mostTimePlayed = byHours.map { String.format(Locale.US, "%.2f", it.Hours) }
 
         View!!.Run(TodaysStatistic!!,popularOperators,mostCountPlayers,comfortableOperators,mostTimePlayed)
 
@@ -892,12 +896,11 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             )
         )
 
-        //Roll this facture into the operator's weekly counters (players and hours).
-        //افزودن این فاکتور به شمارنده‌های هفتگی اپراتور (بازیکن و ساعت).
+        //Roll this facture into the operator's lifetime player counter (hours are summed from factures on demand).
+        //افزودن این فاکتور به شمارندهٔ همیشگی بازیکن اپراتور (ساعت‌ها در صورت نیاز از روی فاکتورها جمع می‌شوند).
         tableOperator!!.insert(
             PayingOperator!!.copy(
-                CountPlayer = PayingOperator!!.CountPlayer!! + PayingFacture!!.PlayerCount,
-                TimePlayed = ( PayingOperator!!.TimePlayed!!.toDouble() + PayingFacture!!.PlayedTimeH.toDouble() ).toInt()
+                CountPlayer = PayingOperator!!.CountPlayer!! + PayingFacture!!.PlayerCount
             )
         )
 
@@ -951,10 +954,10 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
                 //works on a copy; the real amount is Price.
                 Pricereceived = PayingFacture!!.Price,
                 PlayerCount = PayingFacture!!.PlayerCount,
-                //PlayedTimeH مقدار اعشاری مثل «0.5» دارد؛ toInt() روی آن NumberFormatException می‌دهد
-                //PlayedTimeH is a decimal STRING like "0.5"; toInt() on it would throw
-                //NumberFormatException, so parse as Double first.
-                TimePlayed = PayingFacture!!.PlayedTimeH.toDouble().toInt(),
+                //NOTE: the TimePlayed column was removed (migration 24 -> 25); daily hours are summed
+                //from factures on demand instead of being accumulated here with truncation.
+                //نکته: ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت روز به‌جای انباشتِ برش‌خورده
+                //در اینجا، در صورت نیاز از روی فاکتورها جمع می‌شود.
                 PriceSpent = 0,
                 PriceWithPlayer = PriceWithplayer,
                 FactureCount = 1
@@ -969,7 +972,6 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
             val updatedStatistic = Statistic!!.copy(
                 Pricereceived = Statistic.Pricereceived + PayingFacture!!.Price,
                 PlayerCount = Statistic.PlayerCount + PayingFacture!!.PlayerCount,
-                TimePlayed = ( Statistic.TimePlayed.toDouble() + PayingFacture!!.PlayedTimeH.toDouble() ).toInt(),
                 PriceWithPlayer = Statistic.PriceWithPlayer + PriceWithplayer,
                 FactureCount = Statistic.FactureCount + 1
             )

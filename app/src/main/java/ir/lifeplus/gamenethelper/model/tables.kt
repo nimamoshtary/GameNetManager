@@ -144,8 +144,10 @@ data class FactureItem(
     //وضعیت پرداخت فاکتور
     val Status: Boolean = false)
 
-//A table of Operators. CountPlayer/TimePlayed are lifetime totals now (never reset); the display reads the last 7 days of factures instead.
-//جدول اپراتورها. CountPlayer/TimePlayed حالا جمعِ همیشگی هستند (هرگز صفر نمی‌شوند)؛ نمایش به‌جای آن از ۷ روز اخیر فاکتورها می‌خواند.
+//A table of Operators. CountPlayer is a lifetime total (never reset); the display reads the last 7 days of factures instead.
+//The TimePlayed column was removed (migration 24 -> 25): hours are summed from tableFacture on demand.
+//جدول اپراتورها. CountPlayer جمعِ همیشگی است (هرگز صفر نمی‌شود)؛ نمایش به‌جای آن از ۷ روز اخیر فاکتورها می‌خواند.
+//ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت‌ها در صورت نیاز از tableFacture جمع می‌شوند.
 @Entity("tableOperator")
 data class OperatorItem(
     //A unique ID that is sequentially assigned to operators
@@ -161,9 +163,6 @@ data class OperatorItem(
     //Lifetime number of players who played with this operator (only incremented by PayFacture, never reset)
     //جمع همیشگی بازیکنان این اپراتور (فقط PayFacture زیادش می‌کند، هرگز صفر نمی‌شود)
     val CountPlayer: Int?=0,
-    //Lifetime hours played with the operator (only incremented by PayFacture, never reset)
-    //جمع همیشگی ساعت بازی با این اپراتور (فقط PayFacture زیادش می‌کند، هرگز صفر نمی‌شود)
-    val TimePlayed: Int?=0,
     //Cost in operators of type boardgame and billiard, calculated as (hourly rate * number of players)
     //هزینهٔ اپراتورهای بردگیم/بلیارد: (قیمت ساعتی × تعداد بازیکن)
     val CostByCountPlayer: Int?=null,
@@ -203,9 +202,10 @@ data class StatisticItem(
     //Number of players who visited the center on this day
     //تعداد بازیکنانی که در این روز به مرکز آمده‌اند
     val PlayerCount: Int,
-    //Total time all players spent in the center playing
-    //مجموع ساعت بازی همهٔ بازیکنان در این روز
-    val TimePlayed: Int,
+    //NOTE: the TimePlayed column was removed (migration 24 -> 25): daily hours are summed from
+    //tableFacture on demand (the weekly report already does this with SUM(CAST(PlayedTimeH AS REAL))).
+    //نکته: ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت روز در صورت نیاز از tableFacture
+    //جمع می‌شود (گزارش هفتگی همین‌طور با SUM(CAST(PlayedTimeH AS REAL)) انجام می‌دهد).
     //Number of invoices recorded on this day
     //تعداد فاکتورهای ثبت‌شده در این روز
     val FactureCount: Int

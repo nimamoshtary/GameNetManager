@@ -12,7 +12,7 @@ import androidx.room.migration.Migration
 //تعریف دیتابیس Room: همهٔ entityهای اپ و تنها نقطهٔ دسترسی برای گرفتن instance آن
 @Database(
     entities = [PlayerItem::class,FactureItem::class,OperatorItem::class,StatisticItem::class,WeeklyItem::class],
-    version = 24,
+    version = 25,
     exportSchema = false)
 //Converters maps Room unsupported types (e.g. List <-> String) to storable columns
 //Converters نوع‌های پشتیبانی‌نشدهٔ Room (مثل List <-> String) را به ستون قابل ذخیره تبدیل می‌کند
@@ -106,6 +106,68 @@ abstract class database :RoomDatabase(){
             }
         }
 
+        //Migration 24 -> 25: removes the unused TimePlayed column from tableStatistic and tableOperator.
+        //Same safe rebuild pattern as 23 -> 24 (SQLite < 3.35 has no DROP COLUMN): create new -> copy rows
+        //(dropping only the TimePlayed column) -> drop old -> rename. Every other column is preserved.
+        //مهاجرت ۲۴ → ۲۵: حذف ستون بلااستفادهٔ TimePlayed از tableStatistic و tableOperator.
+        //همان الگوی امنِ بازسازیِ ۲۳ → ۲۴ (SQLite نسخهٔ کمتر از 3.35 DROP COLUMN ندارد): ساخت جدید → کپی ردیف‌ها
+        //(فقط ستون TimePlayed جا می‌افتد) → حذف قدیمی → تغییر نام. همهٔ ستون‌های دیگر حفظ می‌شوند.
+        val MIGRATION_24_25 = object : Migration(24, 25) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                //--- tableStatistic ---
+                //Leftover from a previously interrupted run must not poison the rebuild
+                //باقی‌ماندهٔ اجرای ناتمام قبلی نباید بازسازی را خراب کند
+                db.execSQL("DROP TABLE IF EXISTS `tableStatistic_new`")
+                //Same schema as the entity, WITHOUT TimePlayed (column types must match Room exactly)
+                //همان schema مربوط به entity، بدون TimePlayed (نوع ستون‌ها باید دقیقاً با Room یکی باشد)
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tableStatistic_new` (" +
+                        "`date` TEXT NOT NULL, " +
+                        "`Pricereceived` INTEGER NOT NULL, " +
+                        "`PriceWithPlayer` INTEGER NOT NULL, " +
+                        "`PriceSpent` INTEGER NOT NULL, " +
+                        "`PlayerCount` INTEGER NOT NULL, " +
+                        "`FactureCount` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`date`))"
+                )
+                db.execSQL(
+                    "INSERT INTO `tableStatistic_new` " +
+                        "(`date`,`Pricereceived`,`PriceWithPlayer`,`PriceSpent`,`PlayerCount`,`FactureCount`) " +
+                        "SELECT `date`,`Pricereceived`,`PriceWithPlayer`,`PriceSpent`,`PlayerCount`,`FactureCount` " +
+                        "FROM `tableStatistic`"
+                )
+                db.execSQL("DROP TABLE `tableStatistic`")
+                db.execSQL("ALTER TABLE `tableStatistic_new` RENAME TO `tableStatistic`")
+
+                //--- tableOperator ---
+                db.execSQL("DROP TABLE IF EXISTS `tableOperator_new`")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `tableOperator_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "`Operator` TEXT NOT NULL, " +
+                        "`Model` TEXT NOT NULL, " +
+                        "`CountPlayer` INTEGER, " +
+                        "`CostByCountPlayer` INTEGER, " +
+                        "`CostConsoleSingelController` INTEGER, " +
+                        "`CostConsoleTwoController` INTEGER, " +
+                        "`CostConsoleThreeController` INTEGER, " +
+                        "`CostConsoleFourController` INTEGER)"
+                )
+                db.execSQL(
+                    "INSERT INTO `tableOperator_new` " +
+                        "(`id`,`Operator`,`Model`,`CountPlayer`,`CostByCountPlayer`," +
+                        "`CostConsoleSingelController`,`CostConsoleTwoController`,`CostConsoleThreeController`,`CostConsoleFourController`) " +
+                        "SELECT `id`,`Operator`,`Model`,`CountPlayer`,`CostByCountPlayer`," +
+                        "`CostConsoleSingelController`,`CostConsoleTwoController`,`CostConsoleThreeController`,`CostConsoleFourController` " +
+                        "FROM `tableOperator`"
+                )
+                db.execSQL("DROP TABLE `tableOperator`")
+                db.execSQL("ALTER TABLE `tableOperator_new` RENAME TO `tableOperator`")
+
+            }
+        }
+
         //Holds the one and only database instance. @Volatile makes the write visible to other threads
         //نگهدارندهٔ تنها instance دیتابیس. @Volatile باعث می‌شود نوشتن برای بقیهٔ threadها دیده شود
         @Volatile
@@ -127,7 +189,7 @@ abstract class database :RoomDatabase(){
                         database::class.java,"DB")
                         //Run hand-written migrations on version upgrade so existing user data survives
                         //اجرای migration دستی هنگام ارتقای نسخه تا دیتای موجود کاربر حفظ شود
-                        .addMigrations(MIGRATION_22_23, MIGRATION_23_24)
+                        .addMigrations(MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25)
                         //Do not wipe existing user data if the schema version does not match
                         //اگر نسخهٔ schema یکسان نبود، دیتای کاربر پاک نشود
                         .fallbackToDestructiveMigration(false)
