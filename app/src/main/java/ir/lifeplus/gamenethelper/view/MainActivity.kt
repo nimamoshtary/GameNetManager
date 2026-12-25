@@ -11,6 +11,7 @@ import ir.lifeplus.gamenethelper.databinding.ActivityMainBinding
 import ir.lifeplus.gamenethelper.presenter.Presenter
 import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 import ir.lifeplus.gamenethelper.view.utils.ThemeHelper
+import ir.lifeplus.gamenethelper.view.bottomsheet.BackupModel
 
 //Activity connected to the activity_main.xml layout
 //Activity اصلی که به activity_main.xml وصل است: میزبان فرگمنت‌ها، ناوبری پایین و سوییچ تم
@@ -103,6 +104,13 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
                 }
                 true
 
+            }
+
+            //آیکون بکاپ در ToolBar2 → باز کردن ورقهٔ پشتیبان‌گیری
+            //Backup icon in ToolBar2 -> open the backup bottom sheet
+            imgBackup.setOnClickListener {
+                val sheet = BackupModel()
+                sheet.show(supportFragmentManager, sheet.tag)
             }
 
         }

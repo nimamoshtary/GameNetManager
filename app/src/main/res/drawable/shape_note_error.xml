@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded note behind the "close open factures first" warning; follows light/dark. -->
+<!-- یادداشت گرد پشت هشدار «اول فاکتورهای باز را ببندید»؛ خودکار با روز/شب عوض می‌شود. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorErrorContainer" />
+    <corners android:radius="12dp" />
+</shape>

@@ -144,6 +144,20 @@
                 android:textSize="20dp"
                 android:visibility="visible" />
 
+            <!-- Backup sheet opener (visible on every screen that shows ToolBar2). -->
+            <!-- بازکنندهٔ ورقهٔ بکاپ (در همهٔ صفحه‌هایی که ToolBar2 را نشان می‌دهند). -->
+            <ImageView
+                android:id="@+id/imgBackup"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/backup_title"
+                android:padding="8dp"
+                android:src="@drawable/ic_backup"
+                android:tint="?attr/colorPrimary" />
+
         </androidx.appcompat.widget.Toolbar>
 
     </com.google.android.material.appbar.AppBarLayout>

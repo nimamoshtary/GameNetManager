@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Backup bottom sheet (Material 3).
+  Every colour comes from a theme attribute, so light/dark follows the app theme
+  and the sheet stays consistent with the rest of the UI.
+  باتم‌شیت بکاپ (متریال ۳). همهٔ رنگ‌ها از attributeهای تم می‌آیند تا روز/شب خودکار
+  درست شود و ورقه با بقیهٔ UI هم‌خوان بماند.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="26dp">
+
+        <!-- Drag handle bar (M3 signature). -->
+        <!-- دستگیرهٔ کشیدن (نشان متریال ۳). -->
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:background="@drawable/shape_sheet_handle" />
+
+        <!-- Header: icon in a themed circle + title. -->
+        <!-- هدر: آیکون در دایرهٔ تم‌دار + عنوان. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="@drawable/shape_circle_primary"
+                android:contentDescription="@string/backup_title"
+                android:padding="10dp"
+                android:src="@drawable/ic_backup"
+                android:tint="?attr/colorOnPrimaryContainer" />
+
+            <TextView
+                android:id="@+id/txtTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/backup_title"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Export card: write every facture into a readable JSON file. -->
+        <!-- کارت خروجی: نوشتن همهٔ فاکتورها در فایل JSON خوانا. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardExport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:contentDescription="@string/backup_export_title"
+                    android:src="@drawable/ic_download"
+                    android:tint="?attr/colorOnSurface" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/baloobhaijaan2_medium"
+                        android:text="@string/backup_export_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:text="@string/backup_export_desc"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Import card: merge a backup file in; never deletes or overwrites. -->
+        <!-- کارت بازیابی: ادغام فایل بکاپ؛ هیچ‌چیز حذف یا بازنویسی نمی‌شود. -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardImport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="?attr/colorSurfaceVariant"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="?attr/colorOutline"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="16dp">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:contentDescription="@string/backup_import_title"
+                    android:src="@drawable/ic_upload"
+                    android:tint="?attr/colorOnSurface" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/baloobhaijaan2_medium"
+                        android:text="@string/backup_import_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:text="@string/backup_import_desc"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Why import is locked: an open facture exists. -->
+        <!-- چرا بازیابی قفل است: فاکتور بازی وجود دارد. -->
+        <TextView
+            android:id="@+id/txtLocked"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/shape_note_error"
+            android:fontFamily="@font/baloobhaijaan2_medium"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp"
+            android:text="@string/backup_locked"
+            android:textColor="?attr/colorOnErrorContainer"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- Result of the last export/import: "N added, M rejected as duplicates". -->
+        <!-- نتیجهٔ آخرین خروجی/بازیابی: «N تا افزوده شد، M تا تکراری رد شد». -->
+        <TextView
+            android:id="@+id/chipResult"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/shape_chip_result"
+            android:fontFamily="@font/baloobhaijaan2_medium"
+            android:paddingStart="16dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="8dp"
+            android:textColor="?attr/colorOnSecondaryContainer"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- Spinner shown while an export/import is running. -->
+        <!-- چرخشی که حین خروجی/بازیابی نمایش داده می‌شود. -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progressBackup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="14dp"
+            android:indeterminate="true"
+            android:visibility="gone"
+            app:indicatorColor="?attr/colorPrimary"
+            app:indicatorSize="32dp"
+            app:trackThickness="3dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnClose"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:fontFamily="@font/baloobhaijaan2_medium"
+            android:text="@string/backup_close"
+            android:textSize="16sp"
+            app:strokeColor="?attr/colorOutline" />
+
+    </LinearLayout>
+</ScrollView>

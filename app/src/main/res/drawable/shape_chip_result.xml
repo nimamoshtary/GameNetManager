@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded chip behind the import/export result text; follows light/dark automatically. -->
+<!-- چیپ گردِ پشت متن نتیجهٔ بازیابی/خروجی؛ خودکار با روز/شب عوض می‌شود. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorSecondaryContainer" />
+    <corners android:radius="20dp" />
+</shape>

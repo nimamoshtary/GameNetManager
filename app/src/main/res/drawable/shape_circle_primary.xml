@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Circle behind the header icon of the backup sheet; follows light/dark automatically. -->
+<!-- دایرهٔ پشت آیکون هدر ورقهٔ بکاپ؛ خودکار با روز/شب عوض می‌شود. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="?attr/colorPrimaryContainer" />
+</shape>

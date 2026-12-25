@@ -13,11 +13,14 @@ import com.github.mikephil.charting.data.PieEntry
 import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.DialogFactureBinding
+import ir.lifeplus.gamenethelper.model.BackupError
+import ir.lifeplus.gamenethelper.model.BackupManager
 import ir.lifeplus.gamenethelper.model.Converters
 import ir.lifeplus.gamenethelper.model.FactureDao
 import ir.lifeplus.gamenethelper.model.FactureItem
 import ir.lifeplus.gamenethelper.model.OperatorDao
 import ir.lifeplus.gamenethelper.model.OperatorItem
+import ir.lifeplus.gamenethelper.model.ParseResult
 import ir.lifeplus.gamenethelper.model.PlayerDao
 import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.model.Repository
@@ -28,6 +31,7 @@ import ir.lifeplus.gamenethelper.model.WeeklyItem
 import ir.lifeplus.gamenethelper.model.database
 import ir.lifeplus.gamenethelper.view.HomeFragment
 import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
+import kotlinx.coroutines.CancellationException
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.Duration
@@ -374,8 +378,8 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //قالب تاریخ باید با PayFacture و HomePresenter یکی باشد تا ردیف پیدا شود (ارقام لاتین).
         val SDF = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format( Date()).toString()
 
-        //Only today's factures are listed (the weekly reset deletes older rows).
-        //فقط فاکتورهای امروز نمایش داده می‌شوند (ریست هفتگی ردیف‌های قدیمی را حذف می‌کند).
+        //Only today's factures are listed
+        //فقط فاکتورهای امروز نمایش داده می‌شوند
         View!!.Run( tableFacture!!.getFacturesByDate(SDF) )
 
     }
@@ -1017,6 +1021,313 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
         PayingFacture = null
         PayingOperator = null
+
+    }
+
+}
+
+//BottemSheetBackup Presenter
+//پرزنتر BottomSheet بکاپ: خروجی فاکتورها در فایل JSON و بازیابی ادغامی آن.
+class BackupPresenter : ContractPV.BackupPresenter {
+
+    var View :ContractPV.BackupView?=null
+    var Views :View?=null
+
+    //Application context is enough for the ContentResolver and survives the sheet's death.
+    //context اپلیکیشن برای ContentResolver کافی است و بعد از مرگ ورقه هم سر جایش می‌ماند.
+    var appContext : android.content.Context?=null
+
+    var tableFacture :FactureDao?=null
+    var tableOperator :OperatorDao?=null
+
+    //Factures and not-yet-present operators waiting for the answer on the "import the
+    //missing operators?" dialog; cleared on decline and on detach.
+    //فاکتورها و اپراتورهای غایبی که منتظر پاسخ دیالوگ «اپراتورهای غایب را وارد کنیم؟»
+    //هستند؛ با ردِ کردن و با detach پاک می‌شوند.
+    var pendingFactures :List<FactureItem>?=null
+    var pendingOperators :List<OperatorItem>?=null
+
+    //Attach: hand the sheet to the presenter and tell it whether an open facture locks it.
+    //Attach: سپردن ورقه به پرزنتر و گفتن اینکه آیا فاکتور باز ورقه را قفل کرده است.
+    override suspend fun OnAttach(view: ContractPV.BackupView, views: View) {
+
+        View = view
+        Views = views
+        appContext = views.context.applicationContext
+
+        database.getdb(views.context).apply {
+            tableFacture = FactureDao
+            tableOperator = OperatorDao
+        }
+
+        //Any facture that is still running or not fully paid locks BOTH cards: a backup
+        //file may only be written when everything is finished and paid, and may only be
+        //restored when nothing local is open.
+        //هر فاکتوری که هنوز تمام یا پرداخت‌نشده باشد هر دو کارت را قفل می‌کند: فایل بکاپ
+        //فقط وقتی ساخته می‌شود که همه تمام و پرداخت‌شده باشند، و فقط وقتی بازیابی می‌شود
+        //که هیچ‌کدام محلی باز نباشد.
+        val openFactures = tableFacture!!.countOpenFactures()
+        View?.Run(openFactures > 0)
+
+    }
+
+    //Write every facture and every operator of the DB into the file the user picked
+    //(pretty JSON, UTF-8) - but only while nothing is running or unpaid, so a written
+    //file can always be restored again.
+    //نوشتن همهٔ فاکتورها و اپراتورهای دیتابیس در فایلی که کاربر انتخاب کرده (JSON خوانا،
+    //UTF-8) - اما فقط تا وقتی هیچ‌چیز در حال اجرا یا پرداخت‌نشده نباشد، تا فایلِ
+    //نوشته‌شده همیشه دوباره قابل بازیابی بماند.
+    override suspend fun Export(uri: android.net.Uri) {
+
+        val v = View
+        val context = appContext
+        if (v == null || context == null) return
+
+        try {
+            //Same lock as import (second guard; the card is disabled too): a backup file
+            //must only contain finished, fully paid factures.
+            //همان قفل بازیابی (دومین محافظ؛ خودِ کارت هم غیرفعال است): فایل بکاپ فقط
+            //باید شامل فاکتورهای تمام‌شده و کاملاً پرداخت‌شده باشد.
+            if (tableFacture!!.countOpenFactures() > 0) {
+                v.Run(true)
+                v.ShowError(BackupError.LOCKED, -1)
+                return
+            }
+
+            val factures = tableFacture!!.getAllFacture()
+            //Operators ride along so this file alone can set up another device.
+            //اپراتورها همراه فایل می‌روند تا خودِ همین فایل دستگاه دیگری را راه‌اندازی کند.
+            val operators = tableOperator!!.getAllOperator()
+            val json = BackupManager.buildJson(factures, operators, fileTimestamp())
+
+            //"wt" truncates first, so re-exporting over an old file never appends to it.
+            //"wt" اول فایل را خالی می‌کند، پس خروجی دوباره روی فایل قبلی هیچ‌وقت ادامه پیدا نمی‌کند.
+            val output = context.contentResolver.openOutputStream(uri, "wt")
+            if (output == null) {
+                v.ShowError(BackupError.WRITE_FAILED, -1)
+            } else {
+                output.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                v.ShowExportResult(factures.size)
+            }
+
+        } catch (e: CancellationException) {
+            //The sheet was closed mid-operation; let the coroutine die quietly instead of
+            //reporting a failure that never happened.
+            //ورقه وسط عملیات بسته شد؛ بگذار coroutine بی‌صدا تمام شود تا خطایی که رخ نداده گزارش نشود.
+            throw e
+        } catch (e: Exception) {
+            v.ShowError(BackupError.WRITE_FAILED, -1)
+        } finally {
+            v.SetBusy(false)
+        }
+
+    }
+
+    //Read the picked file, validate every record, and insert only the factures whose
+    //content fingerprint is new (never delete or overwrite). Two steps when the file
+    //needs operators this device does not have: ask first, then write.
+    //خواندن فایل انتخابی، اعتبارسنجی همهٔ رکوردها، و درج فقط فاکتورهایی که اثر انگشت
+    //محتوایی‌شان تازه است (بدون حذف یا بازنویسی). وقتی فایل اپراتورهایی لازم دارد که
+    //این دستگاه ندارد در دو مرحله می‌رود: اول پرسیده می‌شود، بعد نوشته می‌شود.
+    override suspend fun Import(uri: android.net.Uri) {
+
+        val v = View
+        val context = appContext
+        if (v == null || context == null) return
+
+        try {
+
+            //Last-moment lock re-check, right before anything is read: a facture may have
+            //been opened while the file picker was on screen.
+            //چکِ دوبارهٔ قفل در آخرین لحظه، درست قبل از خواندن: ممکن است حین باز بودن
+            //انتخاب‌گر فایل، فاکتور بازی باز شده باشد.
+            if (tableFacture!!.countOpenFactures() > 0) {
+                v.Run(true)
+                v.ShowError(BackupError.LOCKED, -1)
+                return
+            }
+
+            val text = context.contentResolver.openInputStream(uri)
+                ?.use { BackupManager.readCapped(it) }
+            if (text == null) {
+                v.ShowError(BackupError.READ_FAILED, -1)
+                return
+            }
+
+            //Whole-file validation first: one broken record refuses the file, so nothing
+            //half-healthy is ever written.
+            //اول اعتبارسنجی کل فایل: یک رکورد خراب فایل را رد می‌کند، پس هیچ‌چیز
+            //نیمه‌سالمی هرگز نوشته نمی‌شود.
+            val parsed = when (val result = BackupManager.parse(text)) {
+                is ParseResult.Failure -> {
+                    v.ShowError(result.error, result.index)
+                    return
+                }
+                is ParseResult.Success -> result
+            }
+
+            val dbOperators = tableOperator!!.getAllOperator().associateBy { it.Operator }
+            val fileModels = parsed.operators.associate { it.Operator to it.Model }
+
+            //The model decides the allowed PlayerCount range (console 1..4, board game
+            //1..99); it comes from this device when the operator exists here, otherwise
+            //from the file. An operator found in neither place means the file cannot be
+            //set up - restore refused, nothing written.
+            //مدل بازهٔ مجاز PlayerCount را تعیین می‌کند (کنسول ۱ تا ۴، بردگیم ۱ تا ۹۹)؛
+            //اگر اپراتور این‌جاست از همین‌جاست وگرنه از فایل. اپراتوری که نه این‌جا هست
+            //نه فایل یعنی فایل قابل راه‌اندازی نیست - بازیابی رد و چیزی نوشته نمی‌شود.
+            for ((index, facture) in parsed.factures.withIndex()) {
+                val model = dbOperators[facture.Operator]?.Model ?: fileModels[facture.Operator]
+                if (model == null) {
+                    v.ShowError(BackupError.OPERATORS_MISSING, index)
+                    return
+                }
+                if (facture.PlayerCount !in BackupManager.playerRange(model)) {
+                    v.ShowError(BackupError.PLAYER_COUNT_INVALID, index)
+                    return
+                }
+            }
+
+            //Operators the file needs but this device does not have: ask before writing
+            //anything. The factures wait in pendingFactures until the user answers.
+            //اپراتورهایی که فایل لازم دارد و این دستگاه ندارد: قبل از هر نوشتنی پرسیده
+            //می‌شود. فاکتورها تا پاسخ کاربر در pendingFactures می‌مانند.
+            val missing = parsed.operators.filter { it.Operator !in dbOperators }
+            if (missing.isEmpty()) {
+                finishImport(parsed.factures, emptyList())
+                return
+            }
+
+            pendingFactures = parsed.factures
+            pendingOperators = missing
+            v.ConfirmOperators(missing)
+
+        } catch (e: CancellationException) {
+            //The sheet was closed mid-operation; let the coroutine die quietly instead of
+            //reporting a failure that never happened.
+            //ورقه وسط عملیات بسته شد؛ بگذار coroutine بی‌صدا تمام شود تا خطایی که رخ نداده گزارش نشود.
+            throw e
+        } catch (e: Exception) {
+            v.ShowError(BackupError.READ_FAILED, -1)
+        } finally {
+            //Busy stays on when the operators dialog takes over; OperatorsAnswer clears it.
+            //در حالت دیالوگِ اپراتورها busy می‌ماند؛ OperatorsAnswer آن را آزاد می‌کند.
+            if (pendingFactures == null) v.SetBusy(false)
+        }
+
+    }
+
+    //The user answered the missing-operators dialog. Declining cancels the whole restore
+    //and reports it; accepting writes the operators first and the factures after.
+    //پاسخ کاربر به دیالوگ اپراتورهای غایب. رد کردن کل بازیابی را لغو و گزارش می‌کند؛
+    //پذیرفتن اول اپراتورها و بعد فاکتورها را می‌نویسد.
+    override suspend fun OperatorsAnswer(accepted: Boolean) {
+
+        val v = View
+        val factures = pendingFactures
+        val operators = pendingOperators
+        pendingFactures = null
+        pendingOperators = null
+
+        if (v == null) return
+
+        if (!accepted) {
+            //Nothing was written - say so and release the busy state.
+            //چیزی نوشته نشد - همین گفته می‌شود و حالت در حال اجرا آزاد می‌شود.
+            v.SetBusy(false)
+            v.ShowError(BackupError.OPERATORS_MISSING, -1)
+            return
+        }
+
+        if (factures == null || operators == null) {
+            //The sheet was closed before the answer arrived; nothing to do.
+            //ورقه قبل از رسیدن پاسخ بسته شده؛ کاری در کار نیست.
+            v.SetBusy(false)
+            return
+        }
+
+        finishImport(factures, operators)
+    }
+
+    //The actual write: missing operators first (factures may reference them by name),
+    //then only the factures whose fingerprint is new. The open-facture lock is checked
+    //AGAIN at the last moment, because time passed while the dialog was up.
+    //خودِ نوشتن: اول اپراتورهای غایب (فاکتورها ممکن است با نام به آن‌ها اشاره کنند)،
+    //بعد فقط فاکتورهایی که اثر انگشتشان تازه است. قفلِ فاکتور باز همین‌جا و در آخرین
+    //لحظه دوباره چک می‌شود چون با باز بودن دیالوگ زمان گذشته است.
+    private suspend fun finishImport(factures: List<FactureItem>, operators: List<OperatorItem>) {
+
+        val v = View
+        if (v == null) return
+
+        try {
+            //Last-moment lock re-check: a facture may have been opened while the dialog
+            //with the operator question was up.
+            //چک دوبارهٔ قفل در آخرین لحظه: ممکن است وسط باز بودن دیالوگِ پرسشِ اپراتورها
+            //فاکتور بازی باز شده باشد.
+            if (tableFacture!!.countOpenFactures() > 0) {
+                v.Run(true)
+                v.ShowError(BackupError.LOCKED, -1)
+                return
+            }
+
+            //Operators first: a facture below may reference them by name.
+            //اول اپراتورها: ردیف‌های پایین ممکن است با نام به آن‌ها اشاره کنند.
+            for (operator in operators) tableOperator!!.insert(operator)
+
+            //Merge: fingerprints of what is already in the DB, then keep only the
+            //factures whose fingerprint is new (duplicates inside the file count too).
+            //ادغام: اثر انگشت‌های چیزی که از قبل در دیتابیس هست، سپس فقط فاکتورهایی
+            //نگه داشته می‌شوند که اثر انگشتشان تازه باشد (تکراری‌های داخل فایل هم حساب‌اند).
+            val seen = HashSet<String>()
+            for (existing in tableFacture!!.getAllFacture())
+                seen.add(BackupManager.fingerprint(existing))
+
+            val fresh = ArrayList<FactureItem>()
+            var skipped = 0
+            for (facture in factures) {
+                if (seen.add(BackupManager.fingerprint(facture))) fresh.add(facture)
+                else skipped++
+            }
+
+            //Nothing is ever deleted or overwritten; fresh rows only get new auto ids.
+            //هیچ‌چیز حذف یا بازنویسی نمی‌شود؛ ردیف‌های تازه فقط شناسهٔ خودکار تازه می‌گیرند.
+            if (fresh.isNotEmpty()) tableFacture!!.insertFactures(fresh)
+
+            v.ShowImportResult(fresh.size, skipped)
+
+        } catch (e: CancellationException) {
+            //The sheet was closed mid-operation; let the coroutine die quietly instead of
+            //reporting a failure that never happened.
+            //ورقه وسط عملیات بسته شد؛ بگذار coroutine بی‌صدا تمام شود تا خطایی که رخ نداده گزارش نشود.
+            throw e
+        } catch (e: Exception) {
+            v.ShowError(BackupError.WRITE_FAILED, -1)
+        } finally {
+            v.SetBusy(false)
+        }
+
+    }
+
+    //Timestamp written in the file header: same Latin digits and en/IR locale as the app.
+    //متنِ زمان در هدر فایل: همان ارقام لاتین و Locale("en","IR") بقیهٔ اپ.
+    private fun fileTimestamp(): String =
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale("en", "IR")).format(Date())
+
+    //Detaching an BottemSheet
+    //جدا شدن از BottomSheet و آزاد کردن همهٔ نگه‌داشته‌شده‌ها
+    override fun OnDetach() {
+
+        View = null
+        Views = null
+        appContext = null
+        tableFacture = null
+        tableOperator = null
+
+        //A pending operators dialog must not survive the sheet.
+        //دیالوگ معلقِ اپراتورها نباید از ورقه بیشتر زنده بماند.
+        pendingFactures = null
+        pendingOperators = null
 
     }
 

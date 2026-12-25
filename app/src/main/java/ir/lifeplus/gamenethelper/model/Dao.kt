@@ -61,6 +61,28 @@ interface FactureDao : BaseDao<FactureItem> {
     //NOTE: the old DELETE (reset) query was removed on purpose — factures are never deleted anymore.
     //نکته: کوئری DELETE قبلی (reset) عمداً حذف شد — فاکتورها دیگر هرگز پاک نمی‌شوند.
 
+    //Insert a batch of factures imported from a backup. Plain insert (never REPLACE):
+    //duplicates are filtered by content fingerprint before this is called, and every row
+    //gets a fresh auto id, so nothing already in the DB can be overwritten.
+    //درج دسته‌ای فاکتورهای بازیابی‌شده از بکاپ. درج ساده (هرگز REPLACE): تکراری‌ها قبل از
+    //این صدا با اثر انگشت محتوایی فیلتر شده‌اند و هر ردیف شناسهٔ خودکار تازه می‌گیرد،
+    //پس هیچ‌چیزی که از قبل در دیتابیس هست بازنویسی نمی‌شود.
+    @Insert
+    suspend fun insertFactures(factures: List<FactureItem>)
+
+    //Number of factures that are still open: the game has not ended yet (EndTime is null)
+    //OR it has not been paid yet (Status is false AND the money is short). While this is
+    //above zero, BOTH cards of the backup sheet (export and import) stay locked.
+    //Status alone is not enough: rows saved before the Status fix all carry Status = 0
+    //even when fully paid, so Price vs PayedPrice decides about those.
+    //تعداد فاکتورهای باز: بازی هنوز تمام نشده (EndTime خالی) یا هنوز پرداخت نشده
+    //(Status نادرست و پول کم است). تا این عدد غیر از صفر باشد، هر دو کارت ورقهٔ بکاپ
+    //(خروجی و بازیابی) قفل می‌مانند.
+    //فقط Status کافی نیست: ردیف‌های قبل از اصلاح Status همه Status = 0 دارند حتی وقتی
+    //کاملاً پرداخت شده‌اند؛ پس مقایسهٔ Price با PayedPrice دربارهٔ آن‌ها تصمیم می‌گیرد.
+    @Query("SELECT COUNT(*) FROM TableFacture WHERE EndTime IS NULL OR (Status = 0 AND PayedPrice < Price)")
+    suspend fun countOpenFactures(): Int
+
 }
 
 //Player table DAO.

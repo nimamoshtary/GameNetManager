@@ -22,6 +22,8 @@ import ir.lifeplus.gamenethelper.model.Converters
 import ir.lifeplus.gamenethelper.model.FactureItem
 import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.presenter.FacturePresenter
+import ir.lifeplus.gamenethelper.view.bottomsheet.BackupModel
+import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -30,7 +32,6 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.core.graphics.toColorInt
 import ir.lifeplus.gamenethelper.databinding.ItemFactureBinding
-import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 
 //Fragment connected to the fragment_facture.xml layout.
@@ -68,6 +69,17 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
         //because the item is re-read from the DB, the same invoice cannot be paid twice.
         //این listener با کلید PayModel.REQUEST_PAY ثبت شده است.
         parentFragmentManager.setFragmentResultListener(PayModel.REQUEST_PAY, viewLifecycleOwner) { _, _ ->
+            viewLifecycleOwner.lifecycleScope.launch {
+                presenter.RefreshFactures()
+            }
+        }
+
+        //رفرش لیست فاکتورها بعد از بازیابی بکاپ در BackupModel؛ فاکتورهای تازه افزوده‌شده
+        //باید بلافاصله در لیست دیده شوند
+        //Refresh the invoice list after a backup import in BackupModel: the factures that
+        //were just added must show up right away.
+        //این listener با کلید BackupModel.REQUEST_REFRESH ثبت شده است.
+        parentFragmentManager.setFragmentResultListener(BackupModel.REQUEST_REFRESH, viewLifecycleOwner) { _, _ ->
             viewLifecycleOwner.lifecycleScope.launch {
                 presenter.RefreshFactures()
             }

@@ -155,4 +155,36 @@
     <string name="dialog_no_internet_title">نیاز به اینترنت</string>
     <string name="dialog_no_internet_message">برای ثبت ساعت دستگاه و فعال‌سازی اولیه، لطفاً به اینترنت متصل شوید. بعد از این مرحله، اپ به صورت آفلاین کار خواهد کرد.</string>
 
+    <!--    باتم‌شیت پشتیبان‌گیری (بکاپ فاکتورها)-->
+    <string name="backup_title">پشتیبان‌گیری</string>
+    <string name="backup_export_title">خروجی گرفتن</string>
+    <string name="backup_export_desc">ذخیرهٔ همهٔ فاکتورها در یک فایل خوانا</string>
+    <string name="backup_import_title">بازیابی</string>
+    <string name="backup_import_desc">افزودن فاکتورهای فایل بکاپ، بدون حذف داده‌های فعلی</string>
+    <string name="backup_close">بستن</string>
+    <string name="backup_locked">ابتدا فاکتورهای باز را ببندید</string>
+    <string name="backup_import_result">%1$d تا افزوده شد، %2$d تا تکراری رد شد</string>
+    <string name="backup_export_result">خروجی ذخیره شد: %1$d فاکتور</string>
+
+    <!--    پیام‌های خطای بکاپ-->
+    <string name="backup_error_not_json">فایل انتخاب‌شده JSON نیست</string>
+    <string name="backup_error_not_our_file">این فایل بکاپ پشتیبان‌گیری این اپ نیست</string>
+    <string name="backup_error_version">نسخهٔ این فایل بکاپ پشتیبانی نمی‌شود</string>
+    <string name="backup_error_record">رکورد %1$d فایل معتبر نیست</string>
+    <string name="backup_error_read">خواندن فایل ممکن نشد</string>
+    <string name="backup_error_write">ذخیرهٔ فایل ممکن نشد</string>
+
+    <!--    دیالوگ اپراتورهای غایب هنگام بازیابی-->
+    <string name="backup_operators_title">اپراتورها پیدا نشدند</string>
+    <string name="backup_operators_message">اپراتورهای دستگاه مبدأ در این دستگاه وجود ندارند. آنها را وارد کنیم؟\n%1$s</string>
+
+    <!--    پیام‌های خطای بکاپ (بازیابی سخت‌گیرانه)-->
+    <string name="backup_error_open">فاکتور شمارهٔ %1$d هنوز تمام نشده است؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_unpaid">فاکتور شمارهٔ %1$d پرداخت نشده است؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_price">مبلغ فاکتور شمارهٔ %1$d غیرمعقول است؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_datetime">تاریخ یا ساعت فاکتور شمارهٔ %1$d نامعتبر است؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_player_count">تعداد بازیکن فاکتور شمارهٔ %1$d برای این اپراتور نامعتبر است؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_bad_operator">اپراتور شمارهٔ %1$d فایل معتبر نیست؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
+    <string name="backup_error_operators_missing">اپراتورهای لازم وجود ندارند؛ بازیابی لغو شد</string>
+
 </resources>

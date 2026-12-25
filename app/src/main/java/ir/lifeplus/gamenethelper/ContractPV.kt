@@ -4,6 +4,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.github.mikephil.charting.data.PieData
 import ir.lifeplus.gamenethelper.databinding.DialogFactureBinding
+import ir.lifeplus.gamenethelper.model.BackupError
 import ir.lifeplus.gamenethelper.model.FactureItem
 import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.model.PlayerItem
@@ -131,6 +132,30 @@ interface ContractPV {
         fun OnDetach()
     }
 
+    //Presenter of the backup bottom sheet: export all factures to a JSON file and
+    //merge-import a backup (only new rows are inserted, never delete or overwrite).
+    //پرزنتر ورقهٔ بکاپ: خروجی همهٔ فاکتورها در فایل JSON و بازیابی ادغامی بکاپ
+    //(فقط ردیف‌های تازه درج می‌شوند؛ هرگز حذف یا بازنویسی نمی‌شود).
+    interface BackupPresenter {
+        //Attach: find out whether an open facture locks the import (suspend -> Room).
+        //Attach: فهمیدن اینکه آیا فاکتور باز، بازیابی را قفل کرده (suspend → Room).
+        suspend fun OnAttach(view: BackupView, views: android.view.View)
+        //Write every facture of the DB into the file the user picked with SAF.
+        //نوشتن همهٔ فاکتورهای دیتابیس در فایلی که کاربر با SAF انتخاب کرده است.
+        suspend fun Export(uri: android.net.Uri)
+        //Read the picked file, validate it, and insert only the factures that are not
+        //already in the DB (duplicate detection is done with a content fingerprint).
+        //خواندن فایل انتخابی، اعتبارسنجی، و درج فقط فاکتورهایی که از قبل در دیتابیس نیستند
+        //(تشخیص تکراری با اثر انگشت محتوایی انجام می‌شود).
+        suspend fun Import(uri: android.net.Uri)
+        //The user answered the "import the missing operators?" dialog; declining cancels
+        //the whole restore and shows the operators-missing error.
+        //پاسخ کاربر به دیالوگ «اپراتورهای غایب را وارد کنیم؟»؛ رد کردن کل بازیابی را
+        //لغو می‌کند و خطای «اپراتورها وجود ندارند» را نشان می‌دهد.
+        suspend fun OperatorsAnswer(accepted: Boolean)
+        fun OnDetach()
+    }
+
     //Reserved for a future settings screen.
     //برای صفحهٔ تنظیمات در آینده کنار گذاشته شده.
     interface SettingPresenter {
@@ -184,6 +209,31 @@ interface ContractPV {
     //ورقهٔ پرداخت: نمایش فاکتوری که در حال پرداخت است.
     interface PayModelView {
         fun Run(Facture: FactureItem)
+    }
+
+    //Backup sheet: whether an open facture locks the import, the busy state, and results.
+    //ورقهٔ بکاپ: قفل بودن بازیابی به خاطر فاکتور باز، حالت در حال اجرا، و نتیجهٔ عملیات.
+    interface BackupView {
+        //locked = at least one facture is still open (running or not fully paid).
+        //locked یعنی حداقل یک فاکتور باز هست (در حال اجرا یا پرداخت‌نشده).
+        fun Run(locked: Boolean)
+        //An export/import job is running: show the spinner and disable the cards.
+        //یک عملیات خروجی/بازیابی در جریان است: چرخشی نمایش داده شود و کارت‌ها غیرفعال شوند.
+        fun SetBusy(busy: Boolean)
+        //Chip text: "N added, M rejected as duplicates".
+        //متن چیپ: «N تا افزوده شد، M تا تکراری رد شد».
+        fun ShowImportResult(added: Int, skipped: Int)
+        //Chip text after a successful export: how many factures were written.
+        //متن چیپ بعد از خروجی موفق: چند فاکتور نوشته شد.
+        fun ShowExportResult(count: Int)
+        //Toast for a failed export/import, mapped to a Persian string by its code;
+        //index is the failing record number, or -1 when the problem is the whole file.
+        //Toast برای خروجی/بازیابی ناموفق، که کدش در view به رشتهٔ فارسی تبدیل می‌شود؛
+        //index شمارهٔ رکورد خراب است، یا -1 وقتی مشکل کلِ فایل است.
+        fun ShowError(error: BackupError, index: Int)
+        //The file brings operators this device does not have: ask before importing them.
+        //فایل اپراتورهایی می‌آورد که این دستگاه ندارد: قبل از وارد کردن پرسیده شود.
+        fun ConfirmOperators(missing: List<OperatorItem>)
     }
 
     //Reserved for the future settings screen.

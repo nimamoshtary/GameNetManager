@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Drag handle bar of the backup sheet (M3 signature). Colour follows the theme. -->
+<!-- دستگیرهٔ کشیدن ورقهٔ بکاپ (نشان متریال ۳). رنگش از تم پیروی می‌کند. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/colorOutline" />
+    <corners android:radius="2dp" />
+</shape>
