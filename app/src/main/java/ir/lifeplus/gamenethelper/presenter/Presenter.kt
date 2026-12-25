@@ -27,7 +27,7 @@ import ir.lifeplus.gamenethelper.model.WeeklyDao
 import ir.lifeplus.gamenethelper.model.WeeklyItem
 import ir.lifeplus.gamenethelper.model.database
 import ir.lifeplus.gamenethelper.view.HomeFragment
-import ir.lifeplus.gamenethelper.view.PayModel
+import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.Duration

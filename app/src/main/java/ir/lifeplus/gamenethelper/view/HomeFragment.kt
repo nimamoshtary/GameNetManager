@@ -12,6 +12,7 @@ import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.databinding.FragmentHomeBinding
 import ir.lifeplus.gamenethelper.model.StatisticItem
 import ir.lifeplus.gamenethelper.presenter.HomePresenter
+import ir.lifeplus.gamenethelper.view.bottomsheet.ManageOperator
 import kotlinx.coroutines.launch
 
 //Fragment connected to the fragment_home.xml layout

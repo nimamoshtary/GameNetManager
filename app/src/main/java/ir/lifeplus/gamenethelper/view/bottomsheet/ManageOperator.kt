@@ -1,4 +1,4 @@
-package ir.lifeplus.gamenethelper.view
+package ir.lifeplus.gamenethelper.view.bottomsheet
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -18,6 +18,7 @@ import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.BottomsheetManageoperatorBinding
 import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.presenter.ManageOperatorPresenter
+import ir.lifeplus.gamenethelper.view.GenericAdapter
 import kotlinx.coroutines.launch
 
 //Bottom sheet for managing operators: list them in a grid, add a new board-game or console

@@ -1,4 +1,4 @@
-package ir.lifeplus.gamenethelper.view
+package ir.lifeplus.gamenethelper.view.bottomsheet
 
 import android.os.Bundle
 import android.view.LayoutInflater

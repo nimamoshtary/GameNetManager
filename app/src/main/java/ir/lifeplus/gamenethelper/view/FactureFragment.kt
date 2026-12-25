@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.core.graphics.toColorInt
 import ir.lifeplus.gamenethelper.databinding.ItemFactureBinding
+import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 
 //Fragment connected to the fragment_facture.xml layout.

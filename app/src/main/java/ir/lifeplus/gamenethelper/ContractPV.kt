@@ -9,7 +9,7 @@ import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.model.StatisticItem
 import ir.lifeplus.gamenethelper.view.HomeFragment
-import ir.lifeplus.gamenethelper.view.PayModel
+import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 
 //MVP contract of the whole app: one interface per Presenter and one per View.
 //Every screen (Fragment) implements a *View interface; its logic lives in a Presenter class

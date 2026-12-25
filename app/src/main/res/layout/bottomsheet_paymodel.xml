@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
     android:paddingBottom="18dp">
 
     <TextView
@@ -100,12 +101,14 @@
             android:textSize="18dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:background="@drawable/shape_edittext"
-            android:backgroundTint="#43A047"
+            android:backgroundTint="?attr/colorPrimaryContainer"
+            android:textColor="?attr/colorOnPrimaryContainer"
             android:padding="15dp"
             android:paddingEnd="40dp"
             android:paddingStart="40dp"
             android:button="@null"
             android:drawableEnd="@drawable/ic_money1x"
+            android:drawableTint="?attr/colorOnPrimaryContainer"
             android:drawablePadding="7dp"/>
 
         <RadioButton
@@ -117,12 +120,14 @@
             android:textSize="18dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:background="@drawable/shape_edittext"
-            android:backgroundTint="#1976D2"
+            android:backgroundTint="?attr/colorSecondaryContainer"
+            android:textColor="?attr/colorOnSecondaryContainer"
             android:padding="15dp"
             android:paddingEnd="40dp"
             android:paddingStart="40dp"
             android:button="@null"
             android:drawableEnd="@drawable/ic_card"
+            android:drawableTint="?attr/colorOnSecondaryContainer"
             android:drawablePadding="7dp"/>
     </RadioGroup>
 
@@ -132,7 +137,8 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="30dp"
         android:background="@drawable/shape_edittext"
-        app:backgroundTint="#7CB342"
+        app:backgroundTint="?attr/colorPrimaryVariant"
+        android:textColor="@color/white"
         android:text="@string/pay_confirm_cash"
         android:textSize="20dp"
         android:fontFamily="@font/baloobhaijaan2_medium"
