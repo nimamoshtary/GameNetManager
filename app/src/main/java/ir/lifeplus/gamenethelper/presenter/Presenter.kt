@@ -438,12 +438,30 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //اول مقادیر خام دیالوگ خوانده می‌شوند؛ بلافاصله بعد جستجوی اپراتور (nullable) می‌آید.
         val StartTime = viewd.edtStartTime.editText!!.text.toString()
         var EndTime :String? = viewd.edtEndTime.editText?.text.toString()
-        var PlayerCount = viewd.edtPlayerCount.editText!!.text.toString().toInt()
+        val PlayerCountText = viewd.edtPlayerCount.editText!!.text.toString()
         val GamesName = viewd.edtGames.editText?.text.toString()
         val Operator = viewd.ACOperator.editText!!.text.toString()
         val OperatorItem = tableOperator!!.getOperatorByName(Operator)
         if (OperatorItem == null) {
             Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_operator_not_found), Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        //PlayerCount must be a whole number inside the operator's range: a console has at
+        //most 4 controllers, a board game seats 1..99. The old direct toInt() crashed on
+        //an empty or non-numeric field; now the value is read safely and refused with a
+        //clear message before anything is written.
+        //PlayerCount باید عدد صحیح داخل بازهٔ اپراتور باشد: کنسول حداکثر ۴ دسته، بردگیم
+        //۱ تا ۹۹ نفر. toInt() مستقیمِ قبلی روی فیلد خالی یا غیرعددی کرش می‌داد؛ حالا
+        //مقدار امن خوانده می‌شود و قبل از هر نوشتنی با پیام روشن رد می‌شود.
+        val playerRange = BackupManager.playerRange(OperatorItem.Model)
+        val PlayerCount = PlayerCountText.toIntOrNull()
+        if (PlayerCount == null || PlayerCount !in playerRange) {
+            Toast.makeText(
+                viewd.root.context,
+                viewd.root.context.getString(R.string.error_player_count_range, playerRange.first, playerRange.last),
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
         //Convert the formatted string to an array list
@@ -480,6 +498,16 @@ class FacturePresenter : ContractPV.FacturePresenter {
             PlayedTimeS = String.format(Locale.US,"%.2f", PlayedTime)
 
             Price = ( PlayedTime * CostCalculatorByOperator(OperatorItem.Operator, PlayerCount).toDouble() ).toInt()
+
+            //Refuse an unreasonable total BEFORE anything is written: a mistyped hourly
+            //rate or an absurd duration must not create a facture that later corrupts
+            //the statistics (an Int overflow would show revenue as a negative number).
+            //ردِ مبلغ غیرمنطقی قبل از هر نوشتنی: نرخِ اشتباه یا مدتِ غیرمعقول نباید
+            //فاکتوری بسازد که بعداً آمار را خراب کند (سرریز Int درآمد را منفی نشان می‌دهد).
+            if (Price > BackupManager.MAX_FACTURE_PRICE) {
+                Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_price_too_high), Toast.LENGTH_SHORT).show()
+                return
+            }
 
             //Check whether the customer is anonymous or a regular customer, and update their profile information
             //بررسی مشتری ناشناس یا ثابت و به‌روزرسانی پروفایل بازیکنان این فاکتور
@@ -541,6 +569,15 @@ class FacturePresenter : ContractPV.FacturePresenter {
         val BetwenTime = BetweenTimeCalculator( item.StartTime, SDF )
         val TotalPlayedTime = BetwenTime + item.PlayedTimeH.toDouble()
         val CalculatePrice = TotalPlayedTime * CostCalculatorByOperator(item.Operator, item.PlayerCount).toDouble()
+
+        //Same 15-million cap as AddNewFacture, checked before the player list and the
+        //facture row are touched: an absurd duration or a mistyped rate must not be saved.
+        //همان سقف ۱۵ میلیونی AddNewFacture، قبل از دست زدن به لیست بازیکنان و ردیف
+        //فاکتور: مدتِ غیرمعقول یا نرخِ اشتباه نباید ذخیره شود.
+        if (CalculatePrice > BackupManager.MAX_FACTURE_PRICE) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_price_too_high), Toast.LENGTH_SHORT).show()
+            return
+        }
 
         //Convert the formatted string of player names into a list, add to their played hours in the center, and change their status to offline
         //تبدیل رشتهٔ نام بازیکنان به لیست، افزودن ساعت بازی به هر کدام و خاموش کردن وضعیت حضورشان
@@ -890,10 +927,16 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
         //Mark the facture as fully paid: PayedPrice = Price and the paid date/time stamped.
         //علامت‌گذاری فاکتور به‌عنوان کاملاً پرداخت‌شده: PayedPrice = Price به‌همراه تاریخ/زمان پرداخت.
+        //Status = true means "paid". It used to be saved as false here, which made the
+        //column meaningless for every row ever written (the backup lock has to work
+        //around it with Price vs PayedPrice).
+        //Status =یعنی «پرداخت‌شده». قبلاً همین‌جا false ذخیره می‌شد، که ستون را برای همهٔ
+        //ردیف‌های نوشته‌شده بی‌معنا می‌کرد (قفل بکاپ مجبور است با مقایسهٔ Price و
+        //PayedPrice دور بزندش).
         tableFacture!!.insert(
             PayingFacture!!.copy(
                 PayedPrice = PayingFacture!!.Price,
-                Status = false,
+                Status = true,
                 Note = null,
                 PayedDate = Date,
                 PayedTime = Time

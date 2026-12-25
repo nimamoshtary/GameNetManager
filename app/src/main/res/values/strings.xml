@@ -187,4 +187,8 @@
     <string name="backup_error_bad_operator">اپراتور شمارهٔ %1$d فایل معتبر نیست؛ فایل را برای بررسی به پشتیبانی بفرستید</string>
     <string name="backup_error_operators_missing">اپراتورهای لازم وجود ندارند؛ بازیابی لغو شد</string>
 
+    <!--    پیام‌های خطای ثبت فاکتور-->
+    <string name="error_price_too_high">مبلغ فاکتور بیش از حد مجاز است؛ ثبت نشد</string>
+    <string name="error_player_count_range">تعداد بازیکن باید بین %1$d تا %2$d باشد</string>
+
 </resources>
