@@ -179,10 +179,10 @@ class HomePresenter :ContractPV.HomePresenter{
                 tableStatic!!.insert(it)
             }
 
-        //Operators are shown from the LAST 7 DAYS of factures. The weekly counters (CountPlayer/TimePlayed)
-        //are never reset anymore, so their lifetime totals would keep growing forever and mislead the display.
-        //نمایش اپراتورها از ۷ روز اخیر فاکتورها. شمارنده‌های هفتگی (CountPlayer/TimePlayed) دیگر صفر
-        //نمی‌شوند، پس جمعِ همیشگی آن‌ها برای نمایش گمراه‌کننده می‌شود و ابدی بالا می‌رود.
+        //Operators are shown from the LAST 7 DAYS of factures. CountPlayer is a lifetime total
+        //(never reset), so its ever-growing value would mislead the display.
+        //نمایش اپراتورها از ۷ روز اخیر فاکتورها. CountPlayer جمعِ همیشگی است (هرگز صفر نمی‌شود)،
+        //پس مقدارِ رو به رشدش برای نمایش گمراه‌کننده می‌شود.
         //LocalDate.toString() and SDF are both yyyy-MM-dd, so BETWEEN compares correctly.
         //هر دوی LocalDate.toString() و SDF قالب yyyy-MM-dd دارند، پس BETWEEN درست مقایسه می‌کند.
         val sevenDaysAgo = LocalDate.now().minusDays(6).toString()
