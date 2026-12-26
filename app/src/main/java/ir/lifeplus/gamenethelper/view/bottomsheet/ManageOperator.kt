@@ -76,10 +76,18 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 when (model) {
                     "بردگیم" -> {
                         if (isBoardGameValid()) {
-                            val price = binding.edtPriceBG.editText!!.text.toString().toInt()
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                presenter.AddOperatorBoardGame(operatorName, price)
-                                show("نمایش")
+                            //Read safely: toInt() crashed on a Persian digit or a number
+                            //bigger than Int, and the validity check only tests "not empty".
+                            //امن خوانده می‌شود: toInt() روی رقم فارسی یا عددی بزرگ‌تر از Int
+                            //کرش می‌داد، و چکِ معتبربودن فقط «خالی نبودن» را می‌سنجد.
+                            val price = binding.edtPriceBG.editText!!.text.toString().toIntOrNull()
+                            if (price == null) {
+                                Toast.makeText(view.context, getString(R.string.error_price_not_number), Toast.LENGTH_LONG).show()
+                            } else {
+                                viewLifecycleOwner.lifecycleScope.launch {
+                                    presenter.AddOperatorBoardGame(operatorName, price)
+                                    show("نمایش")
+                                }
                             }
                         } else {
                             Toast.makeText(view.context, getString(R.string.error_price_not_entered), Toast.LENGTH_LONG).show()
@@ -87,13 +95,22 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                     }
                     "کنسول" -> {
                         if (isConsoleValid()) {
-                            val price = listOf(binding.edtPriceCOne.editText!!.text.toString().toInt(),
-                                binding.edtPriceCTwo.editText!!.text.toString().toInt(),
-                                binding.edtPriceCThree.editText!!.text.toString().toInt(),
-                                binding.edtPriceCFour.editText!!.text.toString().toInt())
-                            viewLifecycleOwner.lifecycleScope.launch {
-                                presenter.AddOperatorConsol(operatorName, price)
-                                show("نمایش")
+                            //Same safe read for all four controller prices.
+                            //همان خواندن امن برای هر چهار قیمتِ تعداد دسته.
+                            val prices = listOf(
+                                binding.edtPriceCOne.editText!!.text.toString().toIntOrNull(),
+                                binding.edtPriceCTwo.editText!!.text.toString().toIntOrNull(),
+                                binding.edtPriceCThree.editText!!.text.toString().toIntOrNull(),
+                                binding.edtPriceCFour.editText!!.text.toString().toIntOrNull()
+                            )
+                            val price = prices.filterNotNull()
+                            if (price.size != 4) {
+                                Toast.makeText(view.context, getString(R.string.error_price_not_number), Toast.LENGTH_LONG).show()
+                            } else {
+                                viewLifecycleOwner.lifecycleScope.launch {
+                                    presenter.AddOperatorConsol(operatorName, price)
+                                    show("نمایش")
+                                }
                             }
                         } else {
                             Toast.makeText(view.context, getString(R.string.error_all_prices_not_entered), Toast.LENGTH_LONG).show()

@@ -346,8 +346,12 @@ object BackupManager {
         //later, so it is rejected here where the problem can still be explained.
         //PlayedTimeH را اپ با toDouble() می‌خواند؛ مقدار غیرعددی بعداً کرش می‌دهد،
         //پس همین‌جا رد می‌شود جایی که هنوز می‌توان مشکل را توضیح داد.
+        //toDoubleOrNull() also accepts "NaN"/"Infinity"/"1e999": those parse fine but
+        //poison the weekly totals, so they are refused here too.
+        //toDoubleOrNull() مقادیر «NaN»/«Infinity»/«1e999» را هم می‌پذیرد: قابل‌تحلیل‌اند
+        //ولی جمع هفتگی را خراب می‌کنند، پس همین‌جا رد می‌شوند.
         val playedTimeH = o.optString("PlayedTimeH", "0")
-        if (playedTimeH.toDoubleOrNull() == null) return RecordResult.Bad(BackupError.BAD_FACTURE)
+        if (playedTimeH.toDoubleOrNull()?.isFinite() != true) return RecordResult.Bad(BackupError.BAD_FACTURE)
 
         val price = o.optInt("Price", 0)
         val playerCount = o.optInt("PlayerCount", 1)

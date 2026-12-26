@@ -195,11 +195,21 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
 
                         viewLifecycleOwner.lifecycleScope.launch {
 
-                            presenter.AddNewFacture(dialogs)
+                            //Only a really written facture closes the dialog and confirms;
+                            //a refused input (bad time, out-of-range count, cancelled
+                            //overnight question) keeps the dialog open for correction.
+                            //فقط فاکتوری که واقعاً نوشته شده دیالوگ را می‌بندد و تأیید
+                            //می‌دهد؛ ورودیِ ردشده (ساعت خراب، تعداد خارج از بازه، لغوِ
+                            //پرسش بین‌شب) دیالوگ را باز نگه می‌دارد تا اصلاح شود.
+                            val saved = presenter.AddNewFacture(dialogs)
 
-                            alert.dismiss()
+                            if (saved) {
 
-                            Toast.makeText(view.context, getString(R.string.facture_created_success), Toast.LENGTH_SHORT).show()
+                                alert.dismiss()
+
+                                Toast.makeText(view.context, getString(R.string.facture_created_success), Toast.LENGTH_SHORT).show()
+
+                            }
 
                         }
 

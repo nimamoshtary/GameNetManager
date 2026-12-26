@@ -49,7 +49,9 @@ interface ContractPV {
 
         //Create a new invoice row from the dialog fields and switch the UI to "running".
         //ساخت ردیف فاکتور تازه از فیلدهای دیالوگ و تغییر UI به حالت «در حال اجرا».
-        suspend fun AddNewFacture(viewd: DialogFactureBinding)
+        //true only when the facture was really written; a refused input returns false.
+        //فقط وقتی true که فاکتور واقعاً نوشته شده باشد؛ ورودیِ ردشده false برمی‌گرداند.
+        suspend fun AddNewFacture(viewd: DialogFactureBinding): Boolean
 
         //Drop the temporary player list of the dialog (no DB write).
         //پاک کردن لیست موقت بازیکنان دیالوگ (بدون نوشتن در دیتابیس).
@@ -97,8 +99,12 @@ interface ContractPV {
         fun BetweenTimeCalculator(startTime: String, endTime: String):Double
 
         //Price of one invoice = per-hour price of the operator × players × hours.
+        //Returns null when the operator or its price is missing, so the caller can
+        //refuse the facture instead of writing a wrong price (or crashing on !!).
         //قیمت یک فاکتور = قیمت ساعتی اپراتور × تعداد بازیکنان × ساعت.
-        suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int) :Long
+        //null برمی‌گردد وقتی اپراتور یا قیمتش پیدا نشود، تا فراخواننده فاکتور را رد کند
+        //به‌جای نوشتن قیمتِ غلط (یا کرش با !!).
+        suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int) :Long?
 
     }
 

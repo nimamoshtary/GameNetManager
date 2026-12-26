@@ -10,6 +10,7 @@ import androidx.room.withTransaction
 import com.github.mikephil.charting.data.PieData
 import com.github.mikephil.charting.data.PieDataSet
 import com.github.mikephil.charting.data.PieEntry
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.DialogFactureBinding
@@ -32,6 +33,8 @@ import ir.lifeplus.gamenethelper.model.database
 import ir.lifeplus.gamenethelper.view.HomeFragment
 import ir.lifeplus.gamenethelper.view.bottomsheet.PayModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 import java.text.SimpleDateFormat
 import java.time.DayOfWeek
 import java.time.Duration
@@ -142,33 +145,51 @@ class HomePresenter :ContractPV.HomePresenter{
                     val richest = weekStatistics.filter { it.Pricereceived > 0 }
                         .maxWithOrNull(compareByDescending<StatisticItem> { it.Pricereceived }.thenBy { it.date })
 
-                    //INSERT OR REPLACE: re-running for the same week overwrites instead of duplicating
-                    //INSERT OR REPLACE: اجرای دوباره برای همان هفته بازنویسی می‌کند، نه ردیف تکراری
-                    tableWeekly!!.insert(
-                        WeeklyItem(
-                            weekStart = weekStart,
-                            weekEnd = weekEnd,
-                            //Revenue/expenses come from the daily statistics rows
-                            //درآمد/مخارج از ردیف‌های آمار روزانه می‌آیند
-                            TotalRevenue = weekStatistics.sumOf { it.Pricereceived },
-                            TotalExpenses = weekStatistics.sumOf { it.PriceSpent },
-                            //Everything counted from the factures themselves, so a backup
-                            //restore (which brings back only tableFacture) keeps the row consistent.
-                            //همهٔ شمارش‌ها از خودِ فاکتورها می‌آیند تا بازیابی بکاپ (که فقط
-                            //tableFacture را برمی‌گرداند) این ردیف را ناهماهنگ نکند.
-                            //Visits, not unique customers: the same player counted once per facture.
-                            //بازدید است، نه مشتری یکتا: هر بازیکن به‌ازای هر فاکتور یک بار شمرده می‌شود.
-                            FactureCount = weekFactures.size,
-                            VisitorCount = weekFactures.sumOf { it.PlayerCount },
-                            TotalHours = weekFactures.sumOf { it.PlayedTimeH.toDouble() },
-                            PopularOperator = popular?.Operator,
-                            PopularOperatorPlayers = popular?.Players ?: 0,
-                            ComfortableOperator = comfortable?.Operator,
-                            ComfortableOperatorHours = comfortable?.Hours ?: 0.0,
-                            BusiestDay = busiest?.key,
-                            RichestDay = richest?.date
+                    //Fail-closed lock: the week row is written only when EVERY PlayedTimeH
+                    //parses to a finite number. One broken value refuses the whole row - no
+                    //false zero is written and no crash loop can start.
+                    //قفلِ بسته: ردیف هفته فقط وقتی نوشته می‌شود که همهٔ PlayedTimeH ها قابل‌تحلیل
+                    //و متناهی باشند. یک مقدار خراب کل ردیف را رد می‌کند - نه صفرِ غلط نوشته
+                    //می‌شود، نه حلقهٔ کرش شروع می‌شود.
+                    val brokenHours = weekFactures.firstOrNull {
+                        it.PlayedTimeH.toDoubleOrNull()?.isFinite() != true
+                    }
+
+                    if (brokenHours != null) {
+
+                        Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_weekly_not_closed), Toast.LENGTH_LONG).show()
+
+                    } else {
+
+                        //INSERT OR REPLACE: re-running for the same week overwrites instead of duplicating
+                        //INSERT OR REPLACE: اجرای دوباره برای همان هفته بازنویسی می‌کند، نه ردیف تکراری
+                        tableWeekly!!.insert(
+                            WeeklyItem(
+                                weekStart = weekStart,
+                                weekEnd = weekEnd,
+                                //Revenue/expenses come from the daily statistics rows
+                                //درآمد/مخارج از ردیف‌های آمار روزانه می‌آیند
+                                TotalRevenue = weekStatistics.sumOf { it.Pricereceived },
+                                TotalExpenses = weekStatistics.sumOf { it.PriceSpent },
+                                //Everything counted from the factures themselves, so a backup
+                                //restore (which brings back only tableFacture) keeps the row consistent.
+                                //همهٔ شمارش‌ها از خودِ فاکتورها می‌آیند تا بازیابی بکاپ (که فقط
+                                //tableFacture را برمی‌گرداند) این ردیف را ناهماهنگ نکند.
+                                //Visits, not unique customers: the same player counted once per facture.
+                                //بازدید است، نه مشتری یکتا: هر بازیکن به‌ازای هر فاکتور یک بار شمرده می‌شود.
+                                FactureCount = weekFactures.size,
+                                VisitorCount = weekFactures.sumOf { it.PlayerCount },
+                                TotalHours = weekFactures.sumOf { it.PlayedTimeH.toDouble() },
+                                PopularOperator = popular?.Operator,
+                                PopularOperatorPlayers = popular?.Players ?: 0,
+                                ComfortableOperator = comfortable?.Operator,
+                                ComfortableOperatorHours = comfortable?.Hours ?: 0.0,
+                                BusiestDay = busiest?.key,
+                                RichestDay = richest?.date
+                            )
                         )
-                    )
+
+                    }
 
                 }
 
@@ -431,24 +452,50 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
     }
 
-    //Get the dialog view, extract the entered information from the dialog widgets, and build the factor based on this information
-    //گرفتن نما، خواندن اطلاعات واردشده از فیلدهای دیالوگ و ساخت فاکتور بر اساس آن‌ها
+    //Get the dialog view, extract the entered information from the dialog widgets, and build the factor based on this information.
+    //Returns true ONLY when the facture was really written, so the view never claims
+    //success for a refused input (the dialog then stays open for correction).
+    //گرفتن نما، خواندن اطلاعات واردشده از فیلدهای دیالوگ و ساخت فاکتور بر اساس آن‌ها.
+    //فقط وقتی true برمی‌گردد که فاکتور واقعاً ذخیره شده باشد، تا نما هرگز برای ورودیِ
+    //ردشده «موفقیت» نگوید (در آن حالت دیالوگ برای اصلاح باز می‌ماند).
     @SuppressLint("SimpleDateFormat")
-    override suspend fun AddNewFacture(viewd: DialogFactureBinding) {
+    override suspend fun AddNewFacture(viewd: DialogFactureBinding): Boolean {
         //Note: Getting the list of information from the view instead of taking the view itself is better.
         //بهتر است به‌جای خودِ نما، لیست اطلاعات از نما گرفته شود.
 
         //Read the raw dialog values first; the operator lookup (nullable) follows.
         //اول مقادیر خام دیالوگ خوانده می‌شوند؛ بلافاصله بعد جستجوی اپراتور (nullable) می‌آید.
-        val StartTime = viewd.edtStartTime.editText!!.text.toString()
-        var EndTime :String? = viewd.edtEndTime.editText?.text.toString()
+        val StartTime = viewd.edtStartTime.editText!!.text.toString().trim()
+        //Blank end time means "still running": normalise it to null instead of keeping
+        //spaces, which LocalTime would reject and the backup validator would refuse later.
+        //زمان پایان خالی یعنی «هنوز در حال اجرا»: به‌جای نگه‌داشتن فاصله‌ها به null
+        //تبدیل می‌شود، چون LocalTime رد می‌کند و اعتبارسنجی بکاپ هم بعداً فایل را رد می‌کند.
+        var EndTime :String? = viewd.edtEndTime.editText?.text.toString().trim().ifEmpty { null }
         val PlayerCountText = viewd.edtPlayerCount.editText!!.text.toString()
         val GamesName = viewd.edtGames.editText?.text.toString()
         val Operator = viewd.ACOperator.editText!!.text.toString()
+
+        //Both times must be readable by LocalTime BEFORE anything is calculated or
+        //written: a mistyped value used to crash later inside BetweenTimeCalculator,
+        //where the user only got a crash instead of a reason.
+        //هر دو زمان باید قبل از هر محاسبه یا نوشتنی برای LocalTime خوانا باشند: ورودیِ
+        //اشتباه قبلاً بعداً داخل BetweenTimeCalculator کرش می‌داد و کاربر فقط کرش می‌دید، نه دلیلش.
+        val timesReadable = try {
+            LocalTime.parse(StartTime)
+            if (!EndTime.isNullOrEmpty()) LocalTime.parse(EndTime)
+            true
+        } catch (e: java.time.format.DateTimeParseException) {
+            false
+        }
+        if (!timesReadable) {
+            Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_time_invalid), Toast.LENGTH_SHORT).show()
+            return false
+        }
+
         val OperatorItem = tableOperator!!.getOperatorByName(Operator)
         if (OperatorItem == null) {
             Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_operator_not_found), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
 
         //PlayerCount must be a whole number inside the operator's range: a console has at
@@ -466,14 +513,54 @@ class FacturePresenter : ContractPV.FacturePresenter {
                 viewd.root.context.getString(R.string.error_player_count_range, playerRange.first, playerRange.last),
                 Toast.LENGTH_SHORT
             ).show()
-            return
+            return false
         }
         //Convert the formatted string to an array list
         //تبدیل رشتهٔ جداشده با کاما به لیست نام‌ها
         val Players = Converters().fromList(playerNameList.toList())
         //Convert the entered paused minutes from the view `edtPausedTime` to hours in the Double data type, if it is not empty or null (only with two decimal places)
         //تبدیل دقیقه‌های مکث واردشده به ساعت (نوع Double، حداکثر دو رقم اعشار)؛ اگر خالی بود "0"
-        val PausedTime = if( viewd.edtPausedTime.editText!!.text.isNullOrEmpty() )  "0"  else  String.format(Locale.US,"%.2f", viewd.edtPausedTime.editText!!.text.toString().toDouble()/60.00)
+        //The field is free text, so it is read with toDoubleOrNull(): a non-numeric or
+        //negative value used to crash toDouble() before anything was written.
+        //این فیلد متن آزاد است، پس با toDoubleOrNull() خوانده می‌شود: مقدار غیرعددی یا منفی
+        //قبلاً قبل از هر نوشتنی با toDouble() کرش می‌داد.
+        val pausedRaw = viewd.edtPausedTime.editText!!.text.toString().trim()
+        val pausedMinutes = if (pausedRaw.isEmpty()) 0.0 else pausedRaw.toDoubleOrNull()
+        if (pausedMinutes == null || !pausedMinutes.isFinite() || pausedMinutes < 0.0) {
+            Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_paused_time_invalid), Toast.LENGTH_SHORT).show()
+            return false
+        }
+        val PausedTime = if (pausedRaw.isEmpty()) "0" else String.format(Locale.US, "%.2f", pausedMinutes / 60.00)
+
+        //End before start: either a typo or a real overnight session. Asked only AFTER
+        //every other input passed, and always BEFORE anything is written - the answer
+        //decides whether the facture is written at all.
+        //پایان قبل از شروع: یا غلطِ تایپی است یا بازی واقعاً بین‌شب. فقط بعد از قبول شدن
+        //بقیهٔ ورودی‌ها پرسیده می‌شود و همیشه قبل از هر نوشتنی - جواب تعیین می‌کند که
+        //اصلاً فاکتور نوشته شود یا نه.
+        val overnight = !EndTime.isNullOrEmpty() && LocalTime.parse(EndTime) < LocalTime.parse(StartTime)
+        if (overnight) {
+            val confirmed = suspendCancellableCoroutine<Boolean> { continuation ->
+                MaterialAlertDialogBuilder(viewd.root.context)
+                    .setTitle(R.string.confirm_overnight_title)
+                    .setMessage(R.string.confirm_overnight_message)
+                    .setPositiveButton(R.string.btn_yes) { _, _ ->
+                        if (continuation.isActive) continuation.resume(true)
+                    }
+                    .setNegativeButton(R.string.btn_cancel) { _, _ ->
+                        if (continuation.isActive) continuation.resume(false)
+                    }
+                    //Back-press counts as "not overnight": nothing is written.
+                    //دکمهٔ بازگشت هم «بین‌شب نیست» حساب می‌شود: چیزی نوشته نمی‌شود.
+                    .setOnCancelListener {
+                        if (continuation.isActive) continuation.resume(false)
+                    }
+                    .show()
+            }
+            //Cancelled -> no write at all; the facture dialog stays open to fix the time.
+            //لغو شد → هیچ نوشتنی نداریم؛ دیالوگ فاکتور برای درست کردن ساعت باز می‌ماند.
+            if (!confirmed) return false
+        }
 
         //CreateDate uses the SAME format as the facture queries (yyyy-MM-dd, en/IR) — Latin digits only.
         //CreateDate با همان قالب کوئری‌های فاکتور ساخته می‌شود تا ردیف همیشه پیدا شود.
@@ -487,9 +574,12 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //اگر زمان پایان وارد نشود، فاکتور در حالت «در حال اجرا» ساخته می‌شود و ساعت/هزینه‌ای محاسبه نمی‌شود
         if ( EndTime.isNullOrEmpty() ) {
 
-            //Subtract the paused time from the played time of the factor (it will obviously become negative)
-            //کم کردن زمان مکث از ساعت بازی (طبیعتاً منفی می‌شود)
-            val subtractedPlayTime = 0.00 - PausedTime.toDouble()
+            //Subtract the paused time from the played time, but never below zero: a pause
+            //longer than the play time must not store negative hours (they would later
+            //become a negative price and pull the daily revenue down).
+            //کم کردن زمان مکث از ساعت بازی، ولی هرگز زیر صفر: مکثِ بلندتر از مدت بازی
+            //نباید ساعت منفی ذخیره کند (بعداً قیمت منفی می‌شود و درآمد روز را پایین می‌کشد).
+            val subtractedPlayTime = maxOf(0.00, 0.00 - PausedTime.toDouble())
             PlayedTime = subtractedPlayTime
             PlayedTimeS = subtractedPlayTime.toString()
 
@@ -498,10 +588,23 @@ class FacturePresenter : ContractPV.FacturePresenter {
             //Calculate the played time using the function "BetweenTimeCalculator" in minutes, then convert it to hours in the `Double` data type with two decimal places
             //محاسبهٔ ساعت بازی با BetweenTimeCalculator (دقیقه)، کم کردن مکث و تبدیل به ساعت با دو رقم اعشار؛
             //قیمت = ساعت × نرخ ساعتی اپراتور (برای بردگیم در CostCalculator ضرب در تعداد بازیکن هم می‌شود)
-            PlayedTime = ( BetweenTimeCalculator(StartTime,EndTime).toDouble() ) - PausedTime.toDouble()
+            //Never below zero: a pause longer than the session would otherwise build a
+            //negative price and drag the daily revenue down.
+            //هرگز زیر صفر: مکثِ بلندتر از خودِ نشست وگرنه قیمتِ منفی می‌سازد و درآمد روز را پایین می‌کشد.
+            PlayedTime = maxOf( 0.00, ( BetweenTimeCalculator(StartTime,EndTime).toDouble() ) - PausedTime.toDouble() )
             PlayedTimeS = String.format(Locale.US,"%.2f", PlayedTime)
 
-            Price = ( PlayedTime * CostCalculatorByOperator(OperatorItem.Operator, PlayerCount).toDouble() ).toInt()
+            //No price for this operator -> refuse the facture: a silent 0/1 rate would
+            //store a wrong invoice and poison the statistics.
+            //بدون قیمت برای این اپراتور → فاکتور رد می‌شود: نرخِ بی‌صداِ ۰ یا ۱ فاکتورِ
+            //غلط می‌سازد و آمار را خراب می‌کند.
+            val hourlyRate = CostCalculatorByOperator(OperatorItem.Operator, PlayerCount)
+            if (hourlyRate == null) {
+                Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_operator_price_missing), Toast.LENGTH_SHORT).show()
+                return false
+            }
+
+            Price = ( PlayedTime * hourlyRate.toDouble() ).toInt()
 
             //Refuse an unreasonable total BEFORE anything is written: a mistyped hourly
             //rate or an absurd duration must not create a facture that later corrupts
@@ -510,7 +613,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
             //فاکتوری بسازد که بعداً آمار را خراب کند (سرریز Int درآمد را منفی نشان می‌دهد).
             if (Price > BackupManager.MAX_FACTURE_PRICE) {
                 Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_price_too_high), Toast.LENGTH_SHORT).show()
-                return
+                return false
             }
 
             //Check whether the customer is anonymous or a regular customer, and update their profile information
@@ -557,6 +660,10 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //فرستادن فاکتورهای امروز به نما برای نمایش
         View!!.Run(tableFacture!!.getFacturesByDate(SDF))
 
+        //Really written -> the view may dismiss the dialog and confirm the registration.
+        //واقعاً نوشته شد → نما می‌تواند دیالوگ را ببندد و ثبت را تأیید کند.
+        return true
+
     }
 
     //Apply the current time as the factor’s end time, change the factor’s status, and calculate the played time and the customer’s cost
@@ -568,11 +675,41 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //همین حالا با قالب «HH:mm» و ارقام انگلیسی تا LocalTime.parse() بپذیرد.
         val SDF = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
+        //A row whose StartTime cannot be parsed (typed before the creation-time check
+        //existed) must not crash the close: refuse loudly instead of inventing a duration.
+        //ردیفی که StartTime آن قابل‌تحلیل نیست (قبل از وجود چکِ هنگام ساخت تایپ شده) نباید
+        //هنگام بستن کرش دهد: به‌جای ساختنِ ساعتِ ساختگی، با پیام روشن رد می‌شود.
+        val startTimeReadable = try {
+            LocalTime.parse(item.StartTime)
+            true
+        } catch (e: java.time.format.DateTimeParseException) {
+            false
+        }
+        if (!startTimeReadable) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_time_unreadable), Toast.LENGTH_SHORT).show()
+            return
+        }
+
         //Elapsed minutes since start + hours already played = total hours (Double).
         //دقیقه‌های گذشته از شروع + ساعت‌های قبلی = کل ساعت بازی (نوع Double).
         val BetwenTime = BetweenTimeCalculator( item.StartTime, SDF )
-        val TotalPlayedTime = BetwenTime + item.PlayedTimeH.toDouble()
-        val CalculatePrice = TotalPlayedTime * CostCalculatorByOperator(item.Operator, item.PlayerCount).toDouble()
+        //Never below zero, and never crash on a broken string: this row's hours are
+        //REPLACED by TotalPlayedTime right below, so an unreadable old value is discarded
+        //instead of being summed into the statistics.
+        //هرگز زیر صفر و هرگز کرش روی رشتهٔ خراب: ساعتِ همین ردیف همین پایین با
+        //TotalPlayedTime جایگزین می‌شود، پس مقدار قدیمیِ ناخوانا دور ریخته می‌شود، نه اینکه
+        //در آمار جمع شود.
+        val TotalPlayedTime = maxOf( 0.0, BetwenTime + (item.PlayedTimeH.toDoubleOrNull() ?: 0.0) )
+        //No price for this operator -> the row stays open: closing must not write a
+        //facture with an invented rate.
+        //بدون قیمت برای این اپراتور → ردیف باز می‌ماند: بستن نباید فاکتوری با نرخِ
+        //ساختگی ذخیره کند.
+        val hourlyRate = CostCalculatorByOperator(item.Operator, item.PlayerCount)
+        if (hourlyRate == null) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_operator_price_missing), Toast.LENGTH_SHORT).show()
+            return
+        }
+        val CalculatePrice = TotalPlayedTime * hourlyRate.toDouble()
 
         //Same 15-million cap as AddNewFacture, checked before the player list and the
         //facture row are touched: an absurd duration or a mistyped rate must not be saved.
@@ -639,7 +776,11 @@ class FacturePresenter : ContractPV.FacturePresenter {
         val PausedTime = Between.toDouble() / 3600000.00
         //Subtract the paused time from the played time
         //کم کردن زمان مکث از ساعت بازی
-        val NewPlayedTime = item.PlayedTimeH.toDouble() - PausedTime
+        //Never below zero: a pause longer than the hours already played must not store
+        //negative hours, which would later become a negative price.
+        //هرگز زیر صفر: مکثِ بلندتر از ساعتِ بازی‌شده نباید ساعت منفی ذخیره کند، چون بعداً
+        //تبدیل به قیمت منفی می‌شود.
+        val NewPlayedTime = maxOf( 0.0, (item.PlayedTimeH.toDoubleOrNull() ?: 0.0) - PausedTime )
 
         val updated = item.copy(
             PlayedTimeH = String.format(Locale.US,"%.2f", NewPlayedTime),
@@ -672,42 +813,47 @@ class FacturePresenter : ContractPV.FacturePresenter {
         val StartTime = LocalTime.parse(startTime)
         val EndTime = LocalTime.parse(endTime)
         val duration = Duration.between(StartTime, EndTime)
+        //Overnight session: an end before the start means the game crossed midnight, so
+        //a full day is added. Without it the duration - and the price built on it -
+        //would go negative and poison the daily statistics.
+        //بازی بین‌شب: پایان قبل از شروع یعنی بازی از نیمه‌شب گذشته، پس یک روز کامل اضافه
+        //می‌شود. بدون آن مدت - و قیمتی که روی آن ساخته می‌شود - منفی می‌شود و آمار روزانه
+        //را خراب می‌کند.
+        val fixedDuration = if (duration.isNegative) duration.plusDays(1) else duration
         //Whole minutes / 60 keeps two decimal places of precision.
         //دقیقه‌های کامل تقسیم بر ۶۰ تا دقت دو رقم اعشار حفظ شود.
-        val hours = duration.toMinutes().toInt() / 60.00
+        val hours = fixedDuration.toMinutes().toInt() / 60.00
         return hours
 
     }
 
-    //Calculate the cost of the factor based on the operator type
-    //محاسبهٔ نرخ هر فاکتور بر اساس نوع اپراتور
-    override suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int): Long {
+    //Calculate the cost of the factor based on the operator type.
+    //Returns null when the operator or the price that belongs to its model is missing:
+    //the caller refuses the facture instead of writing a wrong price or crashing on !!.
+    //محاسبهٔ نرخ هر فاکتور بر اساس نوع اپراتور.
+    //null برمی‌گردد وقتی اپراتور یا قیمتِ مربوط به مدلش پیدا نشود: فراخواننده فاکتور را
+    //رد می‌کند به‌جای نوشتن قیمتِ غلط یا کرش با !!.
+    override suspend fun CostCalculatorByOperator(Operator: String, CountPlayer: Int): Long? {
 
-        //Unknown operator -> 1 (never 0) so a missing price cannot zero the whole invoice.
-        //اپراتور ناشناخته → ۱ (هرگز صفر) تا قیمت گمشده کل فاکتور را صفر نکند.
-        val OperatorItem = tableOperator!!.getOperatorByName(Operator) ?: return 1
-        when(OperatorItem.Model) {
+        val OperatorItem = tableOperator!!.getOperatorByName(Operator) ?: return null
+        return when(OperatorItem.Model) {
 
             //Board game: hourly price is multiplied by the number of players.
             //بردگیم: قیمت ساعتی در تعداد بازیکن ضرب می‌شود.
-            "بردگیم" -> { return OperatorItem.CostByCountPlayer!!.toLong() * CountPlayer }
+            "بردگیم" -> OperatorItem.CostByCountPlayer?.toLong()?.let { it * CountPlayer }
 
             //Console: a separate hourly price per number of controllers (1-4).
             //کنسول: قیمت ساعتی جداگانه به تعداد دسته (۱ تا ۴).
-            "کنسول" -> {
-                when (CountPlayer) {
-
-                    1 -> { return OperatorItem.CostConsoleSingelController!!.toLong() }
-                    2 -> { return OperatorItem.CostConsoleTwoController!!.toLong() }
-                    3 -> { return OperatorItem.CostConsoleThreeController!!.toLong() }
-                    else -> { return OperatorItem.CostConsoleFourController!!.toLong() }
-
-                }
+            "کنسول" -> when (CountPlayer) {
+                1 -> OperatorItem.CostConsoleSingelController?.toLong()
+                2 -> OperatorItem.CostConsoleTwoController?.toLong()
+                3 -> OperatorItem.CostConsoleThreeController?.toLong()
+                else -> OperatorItem.CostConsoleFourController?.toLong()
             }
 
-            //Unknown model -> 1 (never 0), same safety as above.
-            //نوع ناشناخته → ۱ (هرگز صفر)، همان حفاظت بالا.
-            else -> { return 1 }
+            //Unknown model -> no price, same as a missing one.
+            //نوع ناشناخته → بدون قیمت، همانند نبودِ قیمت.
+            else -> null
 
         }
 

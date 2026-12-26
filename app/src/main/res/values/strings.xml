@@ -190,5 +190,19 @@
     <!--    پیام‌های خطای ثبت فاکتور-->
     <string name="error_price_too_high">مبلغ فاکتور بیش از حد مجاز است؛ ثبت نشد</string>
     <string name="error_player_count_range">تعداد بازیکن باید بین %1$d تا %2$d باشد</string>
+    <string name="error_time_invalid">ساعت واردشده معتبر نیست (مثال: ۱۴:۳۰)؛ ثبت نشد</string>
+    <string name="error_paused_time_invalid">دقیقهٔ مکث معتبر نیست؛ ثبت نشد</string>
+    <string name="error_facture_time_unreadable">ساعت شروع این فاکتور قابل‌خواندن نیست؛ بسته نشد</string>
+    <string name="error_price_not_number">قیمت را فقط با اعداد انگلیسی وارد کنید</string>
+
+    <!--    تأیید بازی بین‌شب (پایان قبل از شروع)-->
+    <string name="confirm_overnight_title">ساعت پایان قبل از شروع</string>
+    <string name="confirm_overnight_message">ساعت پایان از ساعت شروع کوچک‌تر است. اگر بازی بین‌شب است (فردا تمام می‌شود) «بله» را بزنید؛ وگرنه لغو کنید و ساعت را درست کنید.</string>
+
+    <!--    پیام خطای گزارش هفتگی-->
+    <string name="error_weekly_not_closed">گزارش هفتگی بسته نشد؛ مقدار نامعتبر در فاکتورها پیدا شد</string>
+
+    <!--    پیام خطای نرخ اپراتور-->
+    <string name="error_operator_price_missing">قیمت این اپراتور ثبت نشده؛ ابتدا قیمت را وارد کنید</string>
 
 </resources>
