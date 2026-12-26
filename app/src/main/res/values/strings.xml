@@ -29,7 +29,7 @@
 
     <!--    splash-->
     <string name="loading_default"> درحال آماده سازی . . . </string>
-    <string name="loading_msg1"> هر اول هفته فاکتور ها حذف میشن </string>
+    <string name="loading_msg1"> هیچ وقت اطلاعاتت پاک نمیشن </string>
     <string name="loading_msg2"> روی فاکتور نگه داری میتونی روش پرداختش رو انتخاب کنی </string>
     <string name="loading_msg3"> تا اپراتور نسازی نمیتونی فاکتور بسازی </string>
     <string name="loading_msg4"> میتونی بدون ثبت مشتری فاکتور بسازی </string>

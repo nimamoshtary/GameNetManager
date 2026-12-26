@@ -148,14 +148,18 @@ class HomePresenter :ContractPV.HomePresenter{
                         WeeklyItem(
                             weekStart = weekStart,
                             weekEnd = weekEnd,
-                            //Revenue/expenses/visitors come from the daily statistics rows
-                            //درآمد/مخارج/بازدیدکنندگان از ردیف‌های آمار روزانه می‌آیند
+                            //Revenue/expenses come from the daily statistics rows
+                            //درآمد/مخارج از ردیف‌های آمار روزانه می‌آیند
                             TotalRevenue = weekStatistics.sumOf { it.Pricereceived },
                             TotalExpenses = weekStatistics.sumOf { it.PriceSpent },
-                            //Invoice count and exact hours come from the factures themselves
-                            //تعداد فاکتور و ساعت دقیق از خودِ فاکتورها می‌آیند
+                            //Everything counted from the factures themselves, so a backup
+                            //restore (which brings back only tableFacture) keeps the row consistent.
+                            //همهٔ شمارش‌ها از خودِ فاکتورها می‌آیند تا بازیابی بکاپ (که فقط
+                            //tableFacture را برمی‌گرداند) این ردیف را ناهماهنگ نکند.
+                            //Visits, not unique customers: the same player counted once per facture.
+                            //بازدید است، نه مشتری یکتا: هر بازیکن به‌ازای هر فاکتور یک بار شمرده می‌شود.
                             FactureCount = weekFactures.size,
-                            VisitorCount = weekStatistics.sumOf { it.PlayerCount },
+                            VisitorCount = weekFactures.sumOf { it.PlayerCount },
                             TotalHours = weekFactures.sumOf { it.PlayedTimeH.toDouble() },
                             PopularOperator = popular?.Operator,
                             PopularOperatorPlayers = popular?.Players ?: 0,
