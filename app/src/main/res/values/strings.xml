@@ -205,4 +205,8 @@
     <!--    پیام خطای نرخ اپراتور-->
     <string name="error_operator_price_missing">قیمت این اپراتور ثبت نشده؛ ابتدا قیمت را وارد کنید</string>
 
+    <!--    دیالوگ ویرایش قیمت اپراتور-->
+    <string name="operator_edit_price_title">ویرایش قیمت %1$s</string>
+    <string name="operator_edit_desc">ویرایش قیمت</string>
+
 </resources>

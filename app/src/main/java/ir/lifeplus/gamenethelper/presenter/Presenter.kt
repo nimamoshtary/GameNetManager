@@ -972,6 +972,29 @@ class ManageOperatorPresenter :ContractPV.ManageOperatorPresenter {
 
     }
 
+    //Save the edited prices of an existing operator; only the fields of its model change.
+    //ذخیرهٔ قیمت‌های ویرایش‌شدهٔ یک اپراتور موجود؛ فقط فیلدهای همان Model عوض می‌شوند.
+    @SuppressLint("NewApi")
+    override suspend fun UpdateOperatorPrices(item: OperatorItem, price: List<Int>) {
+
+        //Stored data keys — never translate.
+        //کلیدهای ذخیره‌شدهٔ داده — ترجمه نشوند.
+        val updated = when (item.Model) {
+            "بردگیم" -> item.copy(CostByCountPlayer = price[0])
+            else -> item.copy(
+                CostConsoleSingelController = price[0],
+                CostConsoleTwoController = price[1],
+                CostConsoleThreeController = price[2],
+                CostConsoleFourController = price[3]
+            )
+        }
+
+        //update() matches the primary key, so the operator keeps its id and its counters.
+        //update() با کلید اصلی تطبیق می‌دهد؛ اپراتور شناسه و شمارنده‌هایش را نگه می‌دارد.
+        tableOperator!!.update(updated)
+
+    }
+
     //Detaching an BottemSheet
     //جدا شدن از BottomSheet و پاک کردن نگهدارنده‌ها
     override fun OnDetach() {

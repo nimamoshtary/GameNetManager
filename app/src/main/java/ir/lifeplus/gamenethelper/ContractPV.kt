@@ -122,6 +122,9 @@ interface ContractPV {
         suspend fun OnAttach(view: ManageOperatorView, views: android.view.View)
         suspend fun AddOperatorBoardGame(operator: String, price: Int)
         suspend fun AddOperatorConsol(operator: String, price: List<Int>)
+        //Save the edited prices of an existing operator (price[0..3], model dependent).
+        //ذخیرهٔ قیمت‌های ویرایش‌شدهٔ یک اپراتور موجود (price[0..3]، بسته به Model).
+        suspend fun UpdateOperatorPrices(item: OperatorItem, price: List<Int>)
         fun OnDetach()
     }
 

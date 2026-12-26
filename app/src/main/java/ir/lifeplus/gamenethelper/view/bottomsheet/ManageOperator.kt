@@ -10,12 +10,15 @@ import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.appcompat.app.AlertDialog
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.lifeplus.gamenethelper.ContractPV
 import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.BottomsheetManageoperatorBinding
+import ir.lifeplus.gamenethelper.databinding.DialogOperatorPriceBinding
 import ir.lifeplus.gamenethelper.model.OperatorItem
 import ir.lifeplus.gamenethelper.presenter.ManageOperatorPresenter
 import ir.lifeplus.gamenethelper.view.GenericAdapter
@@ -144,17 +147,93 @@ class ManageOperator : BottomSheetDialogFragment() , ContractPV.ManageOperatorVi
                 } else {
                     view.findViewById<ImageView>(R.id.img_Operator).setImageResource(R.drawable.ic_operatorconsol)
                 }
+
+                //The pencil opens the price editor; the row keeps its own click.
+                //مداد ویرایش قیمت را باز می‌کند؛ خودِ ردیف کلیک جداگانهٔ خودش را دارد.
+                view.findViewById<ImageView>(R.id.img_Edit).setOnClickListener {
+                    ShowEditPrice(item)
+                }
             },
             // Show operator details/stats (not implemented yet).
             // نمایش اطلاعات/آمار اپراتور (هنوز پیاده‌سازی نشده است).
             onClick = { /* فرایند نمایش اطلاعات و آمار اپراتور */ },
-            // Edit the operator (not implemented yet).
-            // ویرایش اپراتور (هنوز پیاده‌سازی نشده است).
-            onLongClick = { /* فرایند ویرایش اپراتور */ }
+            // Long click is unused: editing lives on the pencil icon of the row.
+            // کلیک بلند استفاده نمی‌شود: ویرایش روی آیکون مدادِ ردیف است.
+            onLongClick = { }
         )
 
         binding.RecyclerOperator.adapter = adapterPlayer
-        binding.RecyclerOperator.layoutManager = GridLayoutManager(requireView().context, 3, RecyclerView.VERTICAL, false)
+        //One operator per row: with a 3-column grid the name had only a few dp left
+        //(icon + pencil + padding) and was unreadable on small screens.
+        //یک اپراتور در هر ردیف: در شبکهٔ ۳ ستونی فقط چند dp برای نام می‌ماند (آیکون +
+        //مداد + فاصله‌ها) و روی صفحهٔ کوچک ناخوانا می‌شد.
+        binding.RecyclerOperator.layoutManager = LinearLayoutManager(requireView().context)
+
+    }
+
+    //Open the price editor for one operator and write the new prices back.
+    //باز کردن ویرایشگر قیمت یک اپراتور و نوشتن قیمت‌های جدید.
+    private fun ShowEditPrice(item: OperatorItem) {
+
+        if (!isAdded) return
+
+        val dialogBinding = DialogOperatorPriceBinding.inflate(layoutInflater)
+        //Stored data keys — never translate.
+        //کلیدهای ذخیره‌شدهٔ داده — ترجمه نشوند.
+        val isBoardGame = item.Model == "بردگیم"
+
+        dialogBinding.layoutEditBoardgame.visibility = if (isBoardGame) View.VISIBLE else View.GONE
+        dialogBinding.layoutEditConsole.visibility = if (isBoardGame) View.GONE else View.VISIBLE
+
+        //Current prices are shown so only the changed one has to be typed.
+        //قیمت‌های فعلی نمایش داده می‌شوند تا فقط قیمتِ عوضشده تایپ شود.
+        if (isBoardGame) {
+            dialogBinding.edtEditPriceBg.setText(item.CostByCountPlayer?.toString() ?: "")
+        } else {
+            dialogBinding.edtEditPriceC1.setText(item.CostConsoleSingelController?.toString() ?: "")
+            dialogBinding.edtEditPriceC2.setText(item.CostConsoleTwoController?.toString() ?: "")
+            dialogBinding.edtEditPriceC3.setText(item.CostConsoleThreeController?.toString() ?: "")
+            dialogBinding.edtEditPriceC4.setText(item.CostConsoleFourController?.toString() ?: "")
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.operator_edit_price_title, item.Operator))
+            .setView(dialogBinding.root)
+            .setPositiveButton(R.string.btn_submit, null)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .create()
+
+        dialog.show()
+
+        //The positive listener replaces the default dismiss, so a bad input shows its
+        //message and keeps the dialog open instead of losing the edit.
+        //شنوندهٔ مثبت جایگزین بستنِ پیش‌فرض می‌شود؛ ورودیِ نادرست پیامش را نشان می‌دهد
+        //و دیالوگ را باز نگه می‌دارد تا ویرایش از بین نرود.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+
+            val price: List<Int?> = if (isBoardGame) {
+                listOf(dialogBinding.edtEditPriceBg.text.toString().toIntOrNull())
+            } else {
+                listOf(
+                    dialogBinding.edtEditPriceC1.text.toString().toIntOrNull(),
+                    dialogBinding.edtEditPriceC2.text.toString().toIntOrNull(),
+                    dialogBinding.edtEditPriceC3.text.toString().toIntOrNull(),
+                    dialogBinding.edtEditPriceC4.text.toString().toIntOrNull()
+                )
+            }
+
+            if (price.any { it == null }) {
+                Toast.makeText(requireContext(), getString(R.string.error_price_not_number), Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            dialog.dismiss()
+
+            viewLifecycleOwner.lifecycleScope.launch {
+                presenter.UpdateOperatorPrices(item, price.filterNotNull())
+                show("نمایش")
+            }
+        }
 
     }
 
