@@ -98,6 +98,17 @@ class HomePresenter :ContractPV.HomePresenter{
         //Factures and daily statistics are NEVER deleted anymore; this replaced the old weekly reset.
         //بستن آخرین هفتهٔ کامل (شنبه تا جمعه) یک بار و ذخیرهٔ آن به‌صورت یک ردیف گزارش.
         //فاکتورها و آمار روزانه دیگر هرگز پاک نمی‌شوند؛ این کار جایگزین ریست هفتگی قدیمی شده است.
+        //
+        //Toast must NOT run inside this block: Room executes it on its transaction
+        //executor (a background thread), and on Android < 11 Toast needs a Looper on the
+        //calling thread — so a Toast here would crash with "Can't create handler...".
+        //Toast نباید داخل این بلوک اجرا شود: روم بلوک را روی transaction executor خودش
+        //(thread پس‌زمینه) اجرا می‌کند و در اندروید زیر ۱۱ Toast به Looper روی thread
+        //صدازننده نیاز دارد — پس Toast اینجا با «Can't create handler...» کرش می‌دهد.
+        //The flag is set inside the block and the Toast is shown right after it ends.
+        //علامت داخل بلوک گذاشته می‌شود و Toast بلافاصله بعد از اتمام آن نمایش داده می‌شود.
+        var weeklyNotClosed = false
+
         db.withTransaction {
 
             val today = LocalDate.now()
@@ -157,7 +168,11 @@ class HomePresenter :ContractPV.HomePresenter{
 
                     if (brokenHours != null) {
 
-                        Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_weekly_not_closed), Toast.LENGTH_LONG).show()
+                        //Only the flag is set here; the Toast runs after the transaction
+                        //ends, on the caller's thread (see below).
+                        //فقط علامت اینجا گذاشته می‌شود؛ Toast بعد از اتمام تراکنش، روی
+                        //thread صدازننده اجرا می‌شود (پایین را ببینید).
+                        weeklyNotClosed = true
 
                     } else {
 
@@ -195,6 +210,14 @@ class HomePresenter :ContractPV.HomePresenter{
 
             }
 
+        }
+
+        //Back on the caller's thread (withTransaction suspends back to the caller's
+        //dispatcher, i.e. Main here), so Toast is safe at this point.
+        //بازگشت به thread صدازننده (withTransaction به dispatcher صدازننده، یعنی Main،
+        //برمی‌گردد)، پس Toast در این نقطه امن است.
+        if (weeklyNotClosed) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_weekly_not_closed), Toast.LENGTH_LONG).show()
         }
 
         //If statistics for today are recorded, they will be stored in TodayStatistic, otherwise an empty data entry for today will be created in the table
