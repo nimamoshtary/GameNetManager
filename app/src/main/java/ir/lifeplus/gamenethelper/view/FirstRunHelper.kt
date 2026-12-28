@@ -49,4 +49,24 @@ object FirstRunHelper {
         prefs.edit { putBoolean(KEY_SHOW_INTRO, show) }
     }
 
+    //Has the privacy policy been accepted on this install? Default false on a fresh
+    //install, so the consent dialog is shown once before the app can be used.
+    //آیا سیاست حریم خصوصی در این نصب پذیرفته شده؟ در نصب تازه پیش‌فرض false است تا
+    //دیالوگ موافقت یک بار، پیش از قابل استفاده شدن اپ، نمایش داده شود.
+    private const val KEY_PRIVACY_ACCEPTED = "privacy_accepted"
+
+    //true only after the user ticks the consent box and presses "موافقم و تأیید".
+    //فقط بعد از زدن چک‌باکس و فشردن «موافقم و تأیید» true می‌شود.
+    fun isPrivacyAccepted(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_PRIVACY_ACCEPTED, false)
+    }
+
+    //Remember the consent so the dialog never appears again on this device.
+    //ثبت موافقت تا دیالوگ روی این دستگاه دیگر هرگز نمایش داده نشود.
+    fun setPrivacyAccepted(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit { putBoolean(KEY_PRIVACY_ACCEPTED, true) }
+    }
+
 }

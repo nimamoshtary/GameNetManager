@@ -23,6 +23,7 @@ import ir.lifeplus.gamenethelper.view.NetworkUtils
 import ir.lifeplus.gamenethelper.view.BaleNotifier
 import ir.lifeplus.gamenethelper.view.BaleQueue
 import ir.lifeplus.gamenethelper.view.FirstRunHelper
+import ir.lifeplus.gamenethelper.view.PrivacyConsentDialog
 import ir.lifeplus.gamenethelper.view.utils.IpSample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -162,7 +163,9 @@ class IntroActivity : AppCompatActivity() {
 
             // immediate finish; caller can handle RESULT_OK
             // بستن فوری؛ فراخواننده با RESULT_OK کار می‌کند
-            finishIntro()
+            // Skip goes through the same consent as "شروع" — the policy cannot be bypassed.
+            // Skip همان مسیر موافقتِ «شروع» را می‌رود — سیاست قابل دور زدن نیست.
+            showPrivacyConsent { finishIntro() }
 
         }
     }
@@ -183,11 +186,27 @@ class IntroActivity : AppCompatActivity() {
                 // رفتن به اسلاید بعدی
                 binding.introViewpager.currentItem = current + 1
             } else {
-                // last slide: finish and signal caller
-                // اسلاید آخر: تمام کردن و اعلام به فراخواننده
-                finishIntro()
+                // last slide: the privacy policy must be accepted first, then finish.
+                // اسلاید آخر: اول باید سیاست حریم خصوصی پذیرفته شود، بعد تمام شود.
+                showPrivacyConsent { finishIntro() }
             }
         }
+    }
+
+    // ---------- Privacy policy consent dialog ----------
+    // ---------- دیالوگ موافقت با سیاست حریم خصوصی ----------
+    //Shown once before the app can be used (after "شروع" and after Skip). The full
+    //policy is scrollable; the confirm button unlocks only when the box is ticked,
+    //and Decline leaves the app — there is no way around the policy (section 1).
+    //یک بار پیش از قابل استفاده شدن اپ نمایش داده می‌شود (بعد از «شروع» و بعد از Skip).
+    //متن کامل سیاست قابل اسکرول است؛ دکمهٔ تأیید فقط با زدن چک‌باکس باز می‌شود و
+    //«انصراف» اپ را می‌بندد — راهی برای دور زدن سیاست نیست (بخش ۱ متن).
+    private fun showPrivacyConsent(onAccepted: () -> Unit) {
+        // Shared dialog implementation lives in view/PrivacyConsentDialog.kt so that
+        // SplashActivity can reuse it for users who installed before this dialog existed.
+        // پیاده‌سازی مشترک دیالوگ در view/PrivacyConsentDialog.kt است تا SplashActivity
+        // هم بتواند برای کاربران قدیمی از همان استفاده کند.
+        PrivacyConsentDialog.show(this, onAccepted)
     }
 
     private fun updateContinueButtonForPosition(position: Int) {

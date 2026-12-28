@@ -224,8 +224,21 @@ class SplashActivity : AppCompatActivity() {
     // باز کردن MainActivity و بستن اسپلش
     fun navigateToMain() {
 
-        startActivity(Intent(this, MainActivity::class.java))
-        finish()
+        //Privacy gate: the app must not open before the policy is accepted. This also
+        //covers users who installed before this dialog existed (they come through here
+        //on their next launch); new users see it after "شروع" in IntroActivity.
+        //دروازهٔ حریم خصوصی: اپ نباید قبل از پذیرش سیاست باز شود. این مورد کاربرانی
+        //را هم پوشش می‌دهد که قبل از وجود این دیالوگ نصب کرده‌اند (در اجرای بعدی از
+        //همین‌جا رد می‌شوند)؛ کاربران جدید آن را بعد از «شروع» در IntroActivity می‌بینند.
+        if (FirstRunHelper.isPrivacyAccepted(this)) {
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        } else {
+            PrivacyConsentDialog.show(this) {
+                startActivity(Intent(this, MainActivity::class.java))
+                finish()
+            }
+        }
 
     }
 
