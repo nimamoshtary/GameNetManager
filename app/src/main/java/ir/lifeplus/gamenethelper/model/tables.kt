@@ -239,10 +239,10 @@ data class WeeklyItem(
     //جمع درآمد هفته (مجموع Price)
     //Long: seven daily rows of Int-sized revenue would overflow the weekly sum too.
     //بلند (Long): جمع هفت ردیف روزانهٔ بزرگ هم سرریز می‌کرد.
-    val TotalRevenue: Long = 0,
+    val TotalRevenue: Long = UNKNOWN,
     //Total expenses of the week (sum of daily PriceSpent; stays 0 until expense entry exists)
     //جمع مخارج هفته (مجموع PriceSpent روزانه؛ تا بخش هزینه ساخته نشود صفر می‌ماند)
-    val TotalExpenses: Long = 0,
+    val TotalExpenses: Long = UNKNOWN,
     //Total number of factures in the week
     //جمع تعداد فاکتورهای هفته
     val FactureCount: Int = 0,
@@ -270,7 +270,23 @@ data class WeeklyItem(
     //Date (yyyy-MM-dd) with the highest revenue in the week
     //تاریخ پردرآمدترین روز هفته
     val RichestDay: String?=null
-)
+) {
+    companion object {
+        //Sentinel for "revenue/expenses unknown": the daily-statistics rows of that week
+        //are missing, which happens after a backup restore (the backup file holds only
+        //tableFacture and tableOperator, never tableStatistic). Writing 0 would store a
+        //fake "earning nothing" week next to real facture counts — an imbalance.
+        //Long.MIN_VALUE is used instead of -1 because rows written before the Long fix
+        //may already hold a negative (overflowed) sum, and -1 is a possible wrap result.
+        //نگه‌بانِ «درآمد/مخارج نامعلوم»: ردیف‌های آمارروزانهٔ آن هفته وجود ندارند؛
+        //این اتفاق بعد از بازیابی بکاپ می‌افتد (فایل بکاپ فقط tableFacture و
+        //tableOperator را دارد، نه tableStatistic). نوشتن صفر یعنی ثبتِ دروغیِ هفتهٔ
+        //«بی‌درآمد» کنار تعداد واقعی فاکتورها → ناترازی.
+        //به‌جای ۱- از Long.MIN_VALUE استفاده شده چون ردیف‌های نوشته‌شده قبل از اصلاح
+        //Long ممکن است منفی (سرریزشده) باشند و ۱- یکی از نتایج ممکنِ wrap است.
+        const val UNKNOWN: Long = Long.MIN_VALUE
+    }
+}
 
 //Query result (NOT a table): per-operator totals of a date range, used for the 7-day operator display
 //و نتیجهٔ کوئری (نه جدول): جمع هر اپراتور در یک بازهٔ تاریخ، برای نمایش اپراتورهای ۷ روز اخیر

@@ -184,8 +184,18 @@ class HomePresenter :ContractPV.HomePresenter{
                                 weekEnd = weekEnd,
                                 //Revenue/expenses come from the daily statistics rows
                                 //درآمد/مخارج از ردیف‌های آمار روزانه می‌آیند
-                                TotalRevenue = weekStatistics.sumOf { it.Pricereceived },
-                                TotalExpenses = weekStatistics.sumOf { it.PriceSpent },
+                                //No daily-statistics row for this week while factures DO exist
+                                //= the stats were never restored (a backup file holds only
+                                //tableFacture + tableOperator). UNKNOWN is stored instead of a
+                                //fake 0, so the report row cannot contradict its own facture counts.
+                                //هیچ ردیف آمارروزانه برای این هفته نیست ولی فاکتور هست
+                                //= آمار هرگز بازیابی نشده (فایل بکاپ فقط tableFacture و
+                                //tableOperator را دارد). به‌جای صفرِ دروغی UNKNOWN ذخیره می‌شود
+                                //تا ردیف گزارش با شمارش فاکتورهای خودش ناسازگار نشود.
+                                TotalRevenue = if (weekStatistics.isEmpty()) WeeklyItem.UNKNOWN
+                                               else weekStatistics.sumOf { it.Pricereceived },
+                                TotalExpenses = if (weekStatistics.isEmpty()) WeeklyItem.UNKNOWN
+                                               else weekStatistics.sumOf { it.PriceSpent },
                                 //Everything counted from the factures themselves, so a backup
                                 //restore (which brings back only tableFacture) keeps the row consistent.
                                 //همهٔ شمارش‌ها از خودِ فاکتورها می‌آیند تا بازیابی بکاپ (که فقط
