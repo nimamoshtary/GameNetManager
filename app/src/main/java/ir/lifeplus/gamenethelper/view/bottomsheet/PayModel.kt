@@ -96,6 +96,12 @@ class PayModel : BottomSheetDialogFragment() , ContractPV.PayModelView{
         //Confirm payment: write it, notify the invoice list, then close the sheet.
         //تأیید پرداخت: ثبت، خبر دادن به لیست فاکتورها و سپس بستن ورقه.
         binding.btnCheckPay.setOnClickListener {
+            //Ignore every further tap while the payment is being written; a second tap
+            //used to start a second coroutine that passed the duplicate guard before
+            //the first one had written anything.
+            //نادیده گرفتن هر لمسِ دیگر تا ثبت پرداخت تمام شود؛ لمس دوم قبلاً coroutine
+            //دومی را شروع می‌کرد که قبل از نوشتنِ اولی از محافظ رد می‌شد.
+            binding.btnCheckPay.isEnabled = false
             viewLifecycleOwner.lifecycleScope.launch {
                 //PayFacture re-reads the facture and refuses one that is already paid,
                 //so this button can never double-charge (the RefreshFactures guard).

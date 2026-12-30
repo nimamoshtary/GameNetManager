@@ -45,7 +45,12 @@ data class PlayerItem(
     val Cash: Int = 0,
     //Money the player spent at the center
     //مبلغی که بازیکن در مرکز خرج کرده
-    val PayedPrice: Int = 0,
+    //Long (not Int): this is a lifetime total per customer and wraps Int into a
+    //negative balance after ~2.1 billion of payments. The column stays INTEGER,
+    //so no migration is needed.
+    //بلند (Long) نه Int: این مقدار جمعِ عمری هر مشتری است و بعد از حدود ۲.۱ میلیارد
+    //پرداخت به منفی می‌چرخد. ستون INTEGER می‌ماند پس migration لازم نیست.
+    val PayedPrice: Long = 0L,
     //Unknown!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     //نامشخص — کاربرد مشخصی ندارد، دست نخوره
     val TimePlay: String = "0",
@@ -192,13 +197,19 @@ data class StatisticItem(
     val date: String,
     //Center revenue on this day
     //کل درآمد مرکز در این روز — در PayFacture از Price نوشته می‌شود (نه PayedPrice)
-    val Pricereceived: Int,
+    //Long (not Int): 143 factures of 15,000,000 already reach 2.145 billion and the
+    //next one wraps Int around into a negative "income". SQLite keeps 8-byte integers,
+    //so only the Kotlin type changes; the column stays INTEGER and no migration is needed.
+    //بلند (Long) نه Int: ۱۴۳ فاکتور ۱۵ میلیونی به ۲.۱۴۵ میلیارد می‌رسند و فاکتور بعدی
+    //Int را دور می‌زند و «درآمد» منفی می‌شود. SQLite اعداد ۸ بایتی نگه می‌دارد، پس فقط
+    //تایپ Kotlin عوض می‌شود؛ ستون INTEGER می‌ماند و migration لازم نیست.
+    val Pricereceived: Long,
     //Center revenue from regular customers on this day
     //درآمد از مشتریان ثابت در این روز — فقط فاکتورهایی که Players خالی نیست
-    val PriceWithPlayer: Int,
+    val PriceWithPlayer: Long,
     //Center expenses on this day
     //هزینه‌های مرکز در این روز
-    val PriceSpent: Int,
+    val PriceSpent: Long,
     //Number of players who visited the center on this day
     //تعداد بازیکنانی که در این روز به مرکز آمده‌اند
     val PlayerCount: Int,
@@ -226,10 +237,12 @@ data class WeeklyItem(
     val weekEnd: String,
     //Total revenue of the week (sum of Price)
     //جمع درآمد هفته (مجموع Price)
-    val TotalRevenue: Int = 0,
+    //Long: seven daily rows of Int-sized revenue would overflow the weekly sum too.
+    //بلند (Long): جمع هفت ردیف روزانهٔ بزرگ هم سرریز می‌کرد.
+    val TotalRevenue: Long = 0,
     //Total expenses of the week (sum of daily PriceSpent; stays 0 until expense entry exists)
     //جمع مخارج هفته (مجموع PriceSpent روزانه؛ تا بخش هزینه ساخته نشود صفر می‌ماند)
-    val TotalExpenses: Int = 0,
+    val TotalExpenses: Long = 0,
     //Total number of factures in the week
     //جمع تعداد فاکتورهای هفته
     val FactureCount: Int = 0,

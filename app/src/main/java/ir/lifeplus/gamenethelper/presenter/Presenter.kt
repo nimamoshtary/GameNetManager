@@ -223,7 +223,9 @@ class HomePresenter :ContractPV.HomePresenter{
         //If statistics for today are recorded, they will be stored in TodayStatistic, otherwise an empty data entry for today will be created in the table
         //اگر آمار امروز قبلاً ثبت شده باشد در TodaysStatistic ذخیره می‌شود؛ وگرنه یک ردیف صفر برای امروز ساخته و insert می‌شود
         TodaysStatistic = tableStatic!!.getStatisticByDate(SDF)
-            ?: StatisticItem(date = SDF, 0, 0, 0, 0, 0).also {
+            //First three zeros are the money columns (Long now), last two stay Int.
+            //سه صفر اول ستون‌های پولی‌اند (حالا Long)؛ دو تای آخر Int می‌مانند.
+            ?: StatisticItem(date = SDF, 0L, 0L, 0L, 0, 0).also {
                 tableStatic!!.insert(it)
             }
 
@@ -265,16 +267,18 @@ class HomePresenter :ContractPV.HomePresenter{
         var UnregisteredCustomerIncome = TodaysIncome - RegisteredCustomerIncome
         var TodaysExpenses = TodaysStatistic!!.PriceSpent
         val TodaysProfit = TodaysIncome - TodaysExpenses
-        var TodaysLoss = 0
+        //Long to match the money columns; an Int here would overflow before the profit check.
+        //Long تا با ستون‌های پولی یکی باشد؛ Int بودنش قبل از چک سود سرریز می‌کرد.
+        var TodaysLoss = 0L
 
         //If profit is negative, meaning the center is in loss, revenue is calculated as zero and the absolute value of profit is stored in the variable **TodayLoss** so that it is shown in red on the chart
         //اگر سود منفی باشد یعنی مرکز زیان دارد؛ درآمد صفر حساب می‌شود و مقدار سود در **TodaysLoss**
         //می‌نشیند تا به‌صورت قرمز روی نمودار دیده شود
         if (TodaysProfit < 0) {
 
-            UnregisteredCustomerIncome = 0
-            RegisteredCustomerIncome = 0
-            TodaysExpenses = 0
+            UnregisteredCustomerIncome = 0L
+            RegisteredCustomerIncome = 0L
+            TodaysExpenses = 0L
             TodaysLoss = TodaysProfit
 
         }
@@ -1087,138 +1091,161 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
         //Note: اگر آمار و فرایند حسابداری به حالت پرداخت(نقدی-اعتباری) نیاز داشت، از Status استفاده کن
         //TODO: if the accounting ever needs cash vs credit, use the Status parameter here.
 
-        //جلوگیری از پرداخت تکراری: وضعیت لحظه‌ای فاکتور و اپراتور آن از دیتابیس خوانده می‌شود،
-        //چون شیء نگه‌داشته‌شده در OnAttach ممکن است کهنه شده باشد (مثلاً بعد از یک پرداخت موفق)
-        //Duplicate-payment guard: re-read the facture/operator from the DB, because the object
-        //kept since OnAttach may be stale (e.g. after a successful payment).
-        val LatestFacture = tableFacture!!.getFactureById(itemId)
-        if (LatestFacture == null) {
-            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
-            return
-        }
-        //Already fully paid -> stop (this is what blocks a second payment).
-        //کاملاً پرداخت شده → توقف (همین جلوی پرداخت دوم را می‌گیرد).
-        if (LatestFacture.PayedPrice >= LatestFacture.Price) {
-            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_paid_before), Toast.LENGTH_SHORT).show()
-            return
-        }
-        //Operator may have been deleted since the sheet opened -> stop.
-        //ممکن است اپراتور از وقتی ورقه باز شده حذف شده باشد → توقف.
-        val LatestOperator = tableOperator!!.getOperatorByName(LatestFacture.Operator)
-        if (LatestOperator == null) {
-            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_operator_not_found), Toast.LENGTH_SHORT).show()
-            return
-        }
-        //Work with the fresh copies from here on (not the possibly stale cached ones).
-        //از اینجا به بعد با نسخه‌های تازه کار می‌شود (نه نسخه‌های کهنهٔ ذخیره‌شده).
-        PayingFacture = LatestFacture
-        PayingOperator = LatestOperator
+        //EVERYTHING below runs inside ONE Room transaction: the facture, the operator,
+        //the players and the daily statistics either all get written or none of them do.
+        //A crash in the middle can no longer leave a "paid" facture with no statistics,
+        //and two rapid taps are serialised here, so the duplicate-payment guard below
+        //sees the first write and refuses the second one.
+        //همه‌چیزِ پایین در یک تراکنش Room اجرا می‌شود: فاکتور، اپراتور، بازیکنان و آمار
+        //روزانه یا همه با هم نوشته می‌شوند یا هیچ‌کدام. کرش وسط کار دیگر نمی‌تواند
+        //فاکتورِ «پرداخت‌شده» بدون آمار بگذارد، و دو لمس سریع هم اینجا پشت سر هم می‌روند،
+        //پس محافظ پرداخت تکراریِ پایین نوشتنِ اول را می‌بیند و دومی را رد می‌کند.
+        database.getdb(Views!!.context).withTransaction {
 
-        //Date/time of payment — SAME date format as everywhere else (yyyy-MM-dd, en/IR)
-        //so the statistics row for today can be found.
-        //تاریخ/زمان پرداخت — همان قالب تاریخ همه‌جای اپ (yyyy-MM-dd با Locale("en","IR"))
-        //تا ردیف آمار امروز پیدا شود.
-        val Date = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
-        val Time = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
+            //جلوگیری از پرداخت تکراری: وضعیت لحظه‌ای فاکتور و اپراتور آن از دیتابیس خوانده می‌شود،
+            //چون شیء نگه‌داشته‌شده در OnAttach ممکن است کهنه شده باشد (مثلاً بعد از یک پرداخت موفق)
+            //Duplicate-payment guard: re-read the facture/operator from the DB, because the object
+            //kept since OnAttach may be stale (e.g. after a successful payment).
+            val LatestFacture = tableFacture!!.getFactureById(itemId)
+            if (LatestFacture == null) {
+                Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_not_found), Toast.LENGTH_SHORT).show()
+                return@withTransaction
+            }
+            //Already fully paid -> stop (this is what blocks a second payment).
+            //کاملاً پرداخت شده → توقف (همین جلوی پرداخت دوم را می‌گیرد).
+            if (LatestFacture.PayedPrice >= LatestFacture.Price) {
+                Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_paid_before), Toast.LENGTH_SHORT).show()
+                return@withTransaction
+            }
+            //Operator may have been deleted since the sheet opened -> stop.
+            //ممکن است اپراتور از وقتی ورقه باز شده حذف شده باشد → توقف.
+            val LatestOperator = tableOperator!!.getOperatorByName(LatestFacture.Operator)
+            if (LatestOperator == null) {
+                Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_operator_not_found), Toast.LENGTH_SHORT).show()
+                return@withTransaction
+            }
+            //Work with the fresh copies from here on (not the possibly stale cached ones).
+            //از اینجا به بعد با نسخه‌های تازه کار می‌شود (نه نسخه‌های کهنهٔ ذخیره‌شده).
+            PayingFacture = LatestFacture
+            PayingOperator = LatestOperator
 
-        //Mark the facture as fully paid: PayedPrice = Price and the paid date/time stamped.
-        //علامت‌گذاری فاکتور به‌عنوان کاملاً پرداخت‌شده: PayedPrice = Price به‌همراه تاریخ/زمان پرداخت.
-        //Status = true means "paid". It used to be saved as false here, which made the
-        //column meaningless for every row ever written (the backup lock has to work
-        //around it with Price vs PayedPrice).
-        //Status =یعنی «پرداخت‌شده». قبلاً همین‌جا false ذخیره می‌شد، که ستون را برای همهٔ
-        //ردیف‌های نوشته‌شده بی‌معنا می‌کرد (قفل بکاپ مجبور است با مقایسهٔ Price و
-        //PayedPrice دور بزندش).
-        tableFacture!!.insert(
-            PayingFacture!!.copy(
-                PayedPrice = PayingFacture!!.Price,
-                Status = true,
-                Note = null,
-                PayedDate = Date,
-                PayedTime = Time
-            )
-        )
+            //Date/time of payment — SAME date format as everywhere else (yyyy-MM-dd, en/IR)
+            //so the statistics row for today can be found.
+            //تاریخ/زمان پرداخت — همان قالب تاریخ همه‌جای اپ (yyyy-MM-dd با Locale("en","IR"))
+            //تا ردیف آمار امروز پیدا شود.
+            val Date = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
+            val Time = SimpleDateFormat("HH:mm", Locale("en", "IR")).format(Date())
 
-        //Roll this facture into the operator's lifetime player counter (hours are summed from factures on demand).
-        //افزودن این فاکتور به شمارندهٔ همیشگی بازیکن اپراتور (ساعت‌ها در صورت نیاز از روی فاکتورها جمع می‌شوند).
-        tableOperator!!.insert(
-            PayingOperator!!.copy(
-                CountPlayer = PayingOperator!!.CountPlayer!! + PayingFacture!!.PlayerCount
-            )
-        )
-
-        //Retrieve the Data of each individual customer in this Facture and update their profile
-        //خواندن اطلاعات هر مشتری این فاکتور و به‌روزرسانی پروفایلش
-        var PriceWithplayer = 0
-        val Players = extractPlayerNames(PayingFacture!!.Players, PayingFacture!!.PlayerCount)
-        //فقط وقتی درآمد مشتریان ثابت ثبت می‌شود که حداقل یک بازیکن واقعی وجود داشته باشد؛
-        //فاکتور مشتری ناشناس نباید جزو درآمد مشتریان ثابت حساب شود
-        //Regular-customer revenue counts only when at least one real player exists;
-        //an anonymous facture must not be counted here.
-        if( Players.isNotEmpty() ){
-
-            PriceWithplayer = PayingFacture!!.Price
-
-            //مبلغ فاکتور بین بازیکنان تقسیم می‌شود؛ اگر تعداد اسم‌ها از PlayerCount بیشتر بود
-            //(ثبت اشتباه تعداد بازیکن) از تعداد واقعی اسم‌ها استفاده می‌شود تا سهم هر بازیکن
-            //بیش از سهم واقعی‌اش نشود. ضریب 1 هم جلوی تقسیم بر صفر را می‌گیرد
-            //The invoice is split between the players. If there are more names than PlayerCount
-            //(a mis-entered player count) the real number of names is used so no player gets
-            //more than their share; the 1 also prevents a divide-by-zero.
-            val PlayerDivisor = maxOf(PayingFacture!!.PlayerCount, Players.size, 1)
-
-            Players.forEach { player ->
-
-                //Deleted player -> skipped (null-safe lookup).
-                //بازیکن حذف‌شده → رد می‌شود (جستجوی بدون خطا).
-                var Player = tablePlayer!!.getPlayerByName(player) ?: return@forEach
-                val PricePerPlayer = PayingFacture!!.Price / PlayerDivisor
-
-                val updatedPlayer = Player.copy(
-                    PayedPrice = Player.PayedPrice + PricePerPlayer,
-                    Attendance = false
+            //Mark the facture as fully paid: PayedPrice = Price and the paid date/time stamped.
+            //علامت‌گذاری فاکتور به‌عنوان کاملاً پرداخت‌شده: PayedPrice = Price به‌همراه تاریخ/زمان پرداخت.
+            //Status = true means "paid". It used to be saved as false here, which made the
+            //column meaningless for every row ever written (the backup lock has to work
+            //around it with Price vs PayedPrice).
+            //Status =یعنی «پرداخت‌شده». قبلاً همین‌جا false ذخیره می‌شد، که ستون را برای همهٔ
+            //ردیف‌های نوشته‌شده بی‌معنا می‌کرد (قفل بکاپ مجبور است با مقایسهٔ Price و
+            //PayedPrice دور بزندش).
+            tableFacture!!.insert(
+                PayingFacture!!.copy(
+                    PayedPrice = PayingFacture!!.Price,
+                    Status = true,
+                    Note = null,
+                    PayedDate = Date,
+                    PayedTime = Time
                 )
+            )
 
-                tablePlayer!!.insert(updatedPlayer)
+            //Roll this facture into the operator's lifetime player counter (hours are summed from factures on demand).
+            //افزودن این فاکتور به شمارندهٔ همیشگی بازیکن اپراتور (ساعت‌ها در صورت نیاز از روی فاکتورها جمع می‌شوند).
+            //CountPlayer is nullable (INTEGER without NOT NULL) and old rows restored by a
+            //migration can hold NULL, so it is read as 0 instead of with `!!`.
+            //CountPlayer nullable است (INTEGER بدون NOT NULL) و ردیف‌های قدیمیِ بازسازی‌شده در
+            //migration می‌توانند NULL داشته باشند؛ پس به‌جای `!!` با 0 خوانده می‌شود.
+            tableOperator!!.insert(
+                PayingOperator!!.copy(
+                    CountPlayer = (PayingOperator!!.CountPlayer ?: 0) + PayingFacture!!.PlayerCount
+                )
+            )
+
+            //Retrieve the Data of each individual customer in this Facture and update their profile
+            //خواندن اطلاعات هر مشتری این فاکتور و به‌روزرسانی پروفایلش
+            //Long: this money column overflows Int on a busy day.
+            //Long: این ستون پولی در روز شلوغ از Int سرریز می‌کرد.
+            var PriceWithplayer = 0L
+            val Players = extractPlayerNames(PayingFacture!!.Players, PayingFacture!!.PlayerCount)
+            //فقط وقتی درآمد مشتریان ثابت ثبت می‌شود که حداقل یک بازیکن واقعی وجود داشته باشد؛
+            //فاکتور مشتری ناشناس نباید جزو درآمد مشتریان ثابت حساب شود
+            //Regular-customer revenue counts only when at least one real player exists;
+            //an anonymous facture must not be counted here.
+            if( Players.isNotEmpty() ){
+
+                PriceWithplayer = PayingFacture!!.Price.toLong()
+
+                //مبلغ فاکتور بین بازیکنان تقسیم می‌شود؛ اگر تعداد اسم‌ها از PlayerCount بیشتر بود
+                //(ثبت اشتباه تعداد بازیکن) از تعداد واقعی اسم‌ها استفاده می‌شود تا سهم هر بازیکن
+                //بیش از سهم واقعی‌اش نشود. ضریب 1 هم جلوی تقسیم بر صفر را می‌گیرد
+                //The invoice is split between the players. If there are more names than PlayerCount
+                //(a mis-entered player count) the real number of names is used so no player gets
+                //more than their share; the 1 also prevents a divide-by-zero.
+                val PlayerDivisor = maxOf(PayingFacture!!.PlayerCount, Players.size, 1)
+
+                Players.forEach { player ->
+
+                    //Deleted player -> skipped (null-safe lookup).
+                    //بازیکن حذف‌شده → رد می‌شود (جستجوی بدون خطا).
+                    var Player = tablePlayer!!.getPlayerByName(player) ?: return@forEach
+                    val PricePerPlayer = PayingFacture!!.Price / PlayerDivisor
+
+                    val updatedPlayer = Player.copy(
+                        PayedPrice = Player.PayedPrice + PricePerPlayer,
+                        Attendance = false
+                    )
+
+                    tablePlayer!!.insert(updatedPlayer)
+
+                }
 
             }
 
-        }
+            //First payment of the day -> create today's statistics row; otherwise add to it.
+            //اولین پرداخت امروز → ساخت ردیف آمار امروز؛ در غیر این صورت افزودن به ردیف موجود.
+            if( tableStatic!!.getStatisticByDate(Date) == null ){
 
-        //First payment of the day -> create today's statistics row; otherwise add to it.
-        //اولین پرداخت امروز → ساخت ردیف آمار امروز؛ در غیر این صورت افزودن به ردیف موجود.
-        if( tableStatic!!.getStatisticByDate(Date) == null ){
+                val Static = StatisticItem(
+                    date = Date,
+                    //PayedPrice مقدار قدیمی شیء (معمولاً 0) است چون PayFacture روی یک copy اضافه کرده؛
+                    //مبلغ واقعی همین Price است
+                    //PayedPrice is the stale value of the object (usually 0) because PayFacture
+                    //works on a copy; the real amount is Price.
+                    Pricereceived = PayingFacture!!.Price.toLong(),
+                    PlayerCount = PayingFacture!!.PlayerCount,
+                    //NOTE: the TimePlayed column was removed (migration 24 -> 25); daily hours are summed
+                    //from factures on demand instead of being accumulated here with truncation.
+                    //نکته: ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت روز به‌جای انباشتِ برش‌خورده
+                    //در اینجا، در صورت نیاز از روی فاکتورها جمع می‌شود.
+                    PriceSpent = 0L,
+                    PriceWithPlayer = PriceWithplayer,
+                    FactureCount = 1
+                )
+                tableStatic!!.insert(Static)
 
-            val Static = StatisticItem(
-                date = Date,
-                //PayedPrice مقدار قدیمی شیء (معمولاً 0) است چون PayFacture روی یک copy اضافه کرده؛
-                //مبلغ واقعی همین Price است
-                //PayedPrice is the stale value of the object (usually 0) because PayFacture
-                //works on a copy; the real amount is Price.
-                Pricereceived = PayingFacture!!.Price,
-                PlayerCount = PayingFacture!!.PlayerCount,
-                //NOTE: the TimePlayed column was removed (migration 24 -> 25); daily hours are summed
-                //from factures on demand instead of being accumulated here with truncation.
-                //نکته: ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت روز به‌جای انباشتِ برش‌خورده
-                //در اینجا، در صورت نیاز از روی فاکتورها جمع می‌شود.
-                PriceSpent = 0,
-                PriceWithPlayer = PriceWithplayer,
-                FactureCount = 1
-            )
-            tableStatic!!.insert(Static)
+            }else{
 
-        }else{
+                //Add this payment to today's existing row (revenue, players, hours, invoices).
+                //افزودن این پرداخت به ردیف موجود امروز (درآمد، بازیکن، ساعت، فاکتور).
+                //Pricereceived is Long, so this sum can no longer wrap around into a
+                //negative income (143 factures of 15,000,000 already reach 2.145 billion).
+                //Pricereceived از نوع Long است و این جمع دیگر نمی‌تواند به درآمدِ منفی
+                //تبدیل شود (۱۴۳ فاکتور ۱۵ میلیونی به ۲.۱۴۵ میلیارد می‌رسند).
+                val Statistic = tableStatic!!.getStatisticByDate(Date)
+                val updatedStatistic = Statistic!!.copy(
+                    Pricereceived = Statistic.Pricereceived + PayingFacture!!.Price,
+                    PlayerCount = Statistic.PlayerCount + PayingFacture!!.PlayerCount,
+                    PriceWithPlayer = Statistic.PriceWithPlayer + PriceWithplayer,
+                    FactureCount = Statistic.FactureCount + 1
+                )
+                tableStatic!!.insert(updatedStatistic)
+            }
 
-            //Add this payment to today's existing row (revenue, players, hours, invoices).
-            //افزودن این پرداخت به ردیف موجود امروز (درآمد، بازیکن، ساعت، فاکتور).
-            val Statistic = tableStatic!!.getStatisticByDate(Date)
-            val updatedStatistic = Statistic!!.copy(
-                Pricereceived = Statistic.Pricereceived + PayingFacture!!.Price,
-                PlayerCount = Statistic.PlayerCount + PayingFacture!!.PlayerCount,
-                PriceWithPlayer = Statistic.PriceWithPlayer + PriceWithplayer,
-                FactureCount = Statistic.FactureCount + 1
-            )
-            tableStatic!!.insert(updatedStatistic)
         }
 
     }

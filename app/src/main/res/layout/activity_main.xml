@@ -61,11 +61,19 @@
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_sun" />
 
+                <!-- saveEnabled=false: the checked state is always re-read from
+                     SharedPreferences in onCreate. Letting Android restore the old
+                     value would fire the change listener with a stale mode and
+                     recreate the Activity forever (flicker + hot CPU). -->
+                <!-- ذخیره‌نشدن state: تیک همیشه در onCreate از SharedPreferences
+                     خوانده می‌شود. اگر Android مقدار قدیمی را برگرداند، listener
+                     با حالت کهنه فعال می‌شود و اکتیویتی تا ابد recreate می‌شود. -->
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switch_theme"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:contentDescription="@string/theme_dialog_title"
+                    android:saveEnabled="false"
                     app:thumbTint="@color/theme_switch_thumb_tint"
                     app:trackTint="@color/theme_switch_track_tint" />
 
