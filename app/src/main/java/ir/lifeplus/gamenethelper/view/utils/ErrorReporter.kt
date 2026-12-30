@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import ir.lifeplus.gamenethelper.view.BaleQueue
+import ir.lifeplus.gamenethelper.view.FirstRunHelper
 import java.io.PrintWriter
 import java.io.StringWriter
 import java.text.SimpleDateFormat
@@ -32,6 +33,15 @@ object ErrorReporter {
      * Runs on Dispatchers.IO so the caller is never blocked.
      */
     fun reportError(context: Context, throwable: Throwable?, extraMessage: String? = null) {
+        //User opt-out (Settings -> "ارسال گزارش خطا"): drop the report before any work
+        //starts, so nothing is fetched and nothing is queued
+        //opt-out کاربر (تنظیمات ← «ارسال گزارش خطا»): گزارش قبل از شروع هر کاری
+        //انداخته می‌شود، پس نه چیزی دریافت می‌شود نه در صف می‌رود
+        if (!FirstRunHelper.isErrorReportEnabled(context)) {
+            Log.d(TAG, "error reporting is off; report dropped")
+            return
+        }
+
         //All work (network lookup + queue write) happens off the main thread.
         //همهٔ کارها (جستجوی IP + نوشتن در صف) خارج از thread اصلی انجام می‌شود.
         CoroutineScope(Dispatchers.IO).launch {

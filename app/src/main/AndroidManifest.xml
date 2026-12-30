@@ -30,6 +30,9 @@
             android:name=".view.MainActivity"
             android:exported="true" />
         <activity
+            android:name=".view.SettingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".IntroActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

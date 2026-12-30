@@ -214,6 +214,58 @@
     <string name="privacy_consent_agree">موافقم و تأیید</string>
     <string name="privacy_consent_decline">انصراف و خروج</string>
 
+    <!--    صفحهٔ تنظیمات (SettingsActivity)-->
+    <string name="settings_title">تنظیمات</string>
+
+    <!--    بخش ظاهر/تم-->
+    <string name="settings_section_theme">ظاهر برنامه</string>
+    <string name="settings_theme_desc">حالت نمایش اپ را انتخاب کنید. با «سیستم»، برنامه خودکار از تم دستگاه پیروی می‌کند و با تغییر تم گوشی عوض می‌شود.</string>
+    <string name="settings_theme_day">روشن</string>
+    <string name="settings_theme_night">تیره</string>
+    <string name="settings_theme_system">سیستم</string>
+
+    <!--    بخش پشتیبان‌گیری-->
+    <string name="settings_section_backup">پشتیبان‌گیری</string>
+    <string name="settings_backup_desc">خروجی گرفتن و بازیابی فاکتورها در یک فایل</string>
+
+    <!--    بخش حریم خصوصی-->
+    <string name="settings_section_privacy">حریم خصوصی</string>
+    <string name="settings_error_report_title">ارسال گزارش خطا</string>
+    <string name="settings_error_report_desc">در صورت بروز خطا، گزارش آن برای بهبود برنامه ارسال شود. با خاموش کردن این گزینه دیگر هیچ گزارشی ارسال نمی‌شود.</string>
+    <string name="settings_privacy_policy_title">سیاست حریم خصوصی</string>
+    <string name="settings_privacy_policy_desc">متن کامل سیاست حریم خصوصی را بخوانید</string>
+    <string name="settings_privacy_close">بستن</string>
+
+    <!--    بخش کانال‌ها-->
+    <string name="settings_section_channels">کانال‌های ما</string>
+    <string name="settings_channel_bale_public">کانال عمومی بله</string>
+    <string name="settings_channel_bale_public_url">ble.ir/GameNetHelper</string>
+    <string name="settings_channel_bale_public_full">https://ble.ir/GameNetHelper</string>
+    <string name="settings_channel_telegram">کانال تلگرام تیم لایف پلاس</string>
+    <string name="settings_channel_telegram_url">t.me/LifePlus_team</string>
+    <string name="settings_channel_telegram_full">https://t.me/LifePlus_team</string>
+    <string name="settings_channel_bale_team">کانال بله تیم لایف پلاس</string>
+    <string name="settings_channel_bale_team_url">ble.ir/LifePlus_team</string>
+    <string name="settings_channel_bale_team_full">https://ble.ir/LifePlus_team</string>
+    <string name="settings_instagram_full">https://www.instagram.com/nimamoshtary/</string>
+    <string name="settings_linkedin_full">https://www.linkedin.com/in/nimamoshtary/</string>
+    <string name="settings_link_open_error">این لینک در دسترس نیست</string>
+
+    <!--    بخش توسعه‌دهندگان-->
+    <string name="settings_section_developers">توسعه‌دهندگان</string>
+    <string name="settings_developed_by">این اپلیکیشن توسط تیم Life Plus+ توسعه داده شده</string>
+    <string name="settings_dev_name">نیما مشتری</string>
+    <string name="settings_dev_role">برنامه نویس ارشد توسعه اپلیکیشن موبایل و وب</string>
+    <string name="settings_instagram">اینستاگرام</string>
+    <string name="settings_linkedin">لینکدین</string>
+
+    <!--    بخش درباره ما / نسخه / ثبت امتیاز در کافه بازار-->
+    <string name="settings_section_about">درباره ما</string>
+    <string name="settings_version">نسخه %1$s</string>
+    <string name="settings_rate">نظر و ثبت امتیاز</string>
+    <string name="settings_market_app">bazaar://details?id=ir.lifeplus.gamenethelper</string>
+    <string name="settings_market_web">https://cafebazaar.ir/details?id=ir.lifeplus.gamenethelper</string>
+
     <!--    متن کامل سیاست حریم خصوصی — متن تأییدشدهٔ کاربر (۱۴۰۵/۱۰/۰۸).
            اصلاحات اعمال‌شده: غلط‌های املایی (پشتیبان‌گیری/نگهداری/به منزله/به‌روزرسانی)،
            بازنویسی بخش ۲.۲ (بدون ادعای رمزگذاری سرتاسری) و بخش ۸ (بدون تناقض با بخش ۳).

@@ -1,0 +1,794 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings screen (SettingsActivity): theme (light/dark/system), backup, error-report
+  opt-out, privacy policy, channel links, developers and the app version.
+  Every colour/font comes from the theme so light/dark works and the layout is
+  wrapped in a ScrollView so it stays usable on tablets too.
+
+  صفحهٔ تنظیمات (SettingsActivity): تم (روشن/تیره/سیستم)، پشتیبان‌گیری، opt-out
+  گزارش خطا، سیاست حریم خصوصی، لینک کانال‌ها، توسعه‌دهندگان و نسخهٔ اپ.
+  همهٔ رنگ‌ها/فونت‌ها از تم می‌آیند تا روز/شب درست باشد و کل صفحه داخل ScrollView
+  است تا در تبلت هم خوانا بماند.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorSurface"
+    android:fitsSystemWindows="true"
+    android:layoutDirection="rtl"
+    android:orientation="vertical"
+    tools:context=".view.SettingsActivity">
+
+    <!-- Header: back arrow + title. -->
+    <!-- هدر: فلش برگشت + عنوان. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSecondary"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp">
+
+        <ImageView
+            android:id="@+id/btn_back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/btn_exit"
+            android:padding="10dp"
+            android:src="@drawable/ic_back"
+            android:tint="?attr/colorPrimary" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:fontFamily="@font/baloobhaijaan2_medium"
+            android:text="@string/settings_title"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:overScrollMode="ifContentScrolls">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="18dp"
+            android:paddingTop="16dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="30dp">
+
+            <!-- ============ Theme (light / dark / follow system) ============ -->
+            <!-- ============ تم (روشن / تیره / پیروی از سیستم) ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_theme"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/baloobhaijaan2_regular"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/settings_theme_desc"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <!-- Theme picker sits in its own card, same style as the other cards,
+                 so the three radio buttons do not float on the page background. -->
+            <!-- انتخابگر تم داخل کارت خودش است، با همان استایل بقیهٔ کارت‌ها، تا
+                 سه دکمهٔ چرخی روی پس‌زمینهٔ صفحه شناور نباشند. -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <!-- saveEnabled=false on the group and all three buttons: the checked
+                     box is set from SharedPreferences in onCreate. Restoring an old
+                     value would fire the listener with a stale mode and put both
+                     MainActivity and SettingsActivity in an endless recreate loop. -->
+                <!-- ذخیره‌نشدن state روی گروه و هر سه دکمه: تیک در onCreate از
+                     SharedPreferences خوانده می‌شود. بازیابی مقدار قدیعی listener را
+                     با حالت کهنه فعال می‌کند و دو اکتیویتی در حلقهٔ recreate می‌افتند. -->
+                <RadioGroup
+                    android:id="@+id/rg_theme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingStart="6dp"
+                    android:paddingTop="4dp"
+                    android:paddingEnd="6dp"
+                    android:paddingBottom="4dp"
+                    android:saveEnabled="false">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rb_theme_day"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:buttonTint="#E9BD96CC"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:saveEnabled="false"
+                        android:text="@string/settings_theme_day"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rb_theme_night"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:buttonTint="#E9BD96CC"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:saveEnabled="false"
+                        android:text="@string/settings_theme_night"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rb_theme_system"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:buttonTint="#E9BD96CC"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:saveEnabled="false"
+                        android:text="@string/settings_theme_system"
+                        android:textColor="@color/white"
+                        android:textSize="14sp" />
+                </RadioGroup>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Thin divider between sections (owner's decision: only between
+                 sections, never between cards). -->
+            <!-- خط نازک بین بخش‌ها (تصمیم کارفرما: فقط بین بخش‌ها، نه بین کارت‌ها). -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- ============ Backup ============ -->
+            <!-- ============ پشتیبان‌گیری ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_backup"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_backup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@string/settings_section_backup"
+                        android:src="@drawable/ic_backup"
+                        android:tint="@color/white" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/baloobhaijaan2_medium"
+                            android:text="@string/settings_section_backup"
+                            android:textColor="@color/white"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/baloobhaijaan2_regular"
+                            android:text="@string/settings_backup_desc"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Thin divider between sections. -->
+            <!-- خط نازک بین بخش‌ها. -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- ============ Privacy ============ -->
+            <!-- ============ حریم خصوصی ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_privacy"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Error-report opt-out switch (policy section 9). -->
+            <!-- سوییچ opt-out گزارش خطا (بخش ۹ سیاست). -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp">
+
+                <ImageView
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:contentDescription="@string/settings_error_report_title"
+                    android:src="@drawable/ic_bug"
+                    android:tint="?attr/colorOnSurface" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/baloobhaijaan2_medium"
+                        android:text="@string/settings_error_report_title"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="@string/settings_error_report_desc"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switch_error_report"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:contentDescription="@string/settings_error_report_title"
+                    app:thumbTint="@color/theme_switch_thumb_tint"
+                    app:trackTint="@color/theme_switch_track_tint" />
+            </LinearLayout>
+
+            <!-- Privacy policy reader. -->
+            <!-- خواندن سیاست حریم خصوصی. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_privacy_policy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
+                        android:contentDescription="@string/settings_privacy_policy_title"
+                        android:src="@drawable/ic_privacy"
+                        android:tint="@color/white" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/baloobhaijaan2_medium"
+                            android:text="@string/settings_privacy_policy_title"
+                            android:textColor="@color/white"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/baloobhaijaan2_regular"
+                            android:text="@string/settings_privacy_policy_desc"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_next_mirrored"
+                        android:tint="#B3FFFFFF" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Thin divider between sections. -->
+            <!-- خط نازک بین بخش‌ها. -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- ============ Channels ============ -->
+            <!-- ============ کانال‌ها ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_channels"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Public Bale channel (the app icon keeps the row friendly). -->
+            <!-- کانال عمومی بله (آیکون اپ ردیف را صمیمی نگه می‌دارد). -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_bale_public"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <!-- The app icon is an adaptive icon (colour background + webp
+                         foreground), not a transparent PNG: ShapeableImageView crops it
+                         to a circle instead of a background + tint (a tint would flatten
+                         the whole icon into one colour). -->
+                    <!-- آیکون اپ adaptive است (پس‌زمینهٔ رنگی + foreground وب‌پ)، نه PNG
+                         شفاف: ShapeableImageView آن را به دایره کروپ می‌کند به‌جای
+                         background + tint (tint کل آیکون را یک‌رنگ می‌کرد). -->
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/img_bale_public_avatar"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:contentDescription="@string/settings_channel_bale_public"
+                        android:scaleType="centerCrop"
+                        android:src="@mipmap/ic_app_round"
+                        app:shapeAppearanceOverlay="@style/SettingsAvatarCircle" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/baloobhaijaan2_medium"
+                            android:text="@string/settings_channel_bale_public"
+                            android:textColor="@color/white"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="@font/baloobhaijaan2_regular"
+                            android:text="@string/settings_channel_bale_public_url"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_bale"
+                        android:tint="#E9BD96CC" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Telegram channel of the Life Plus team. -->
+            <!-- کانال تلگرام تیم لایف پلاس. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_telegram"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/shape_circle_primary"
+                        android:contentDescription="@string/settings_channel_telegram"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_telegram"
+                        android:tint="?attr/colorOnPrimaryContainer" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/baloobhaijaan2_medium"
+                            android:text="@string/settings_channel_telegram"
+                            android:textColor="@color/white"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="@font/baloobhaijaan2_regular"
+                            android:text="@string/settings_channel_telegram_url"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_telegram"
+                        android:tint="#E9BD96CC" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Bale channel of the Life Plus team. -->
+            <!-- کانال بله تیم لایف پلاس. -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_bale_team"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="?attr/android:panelColorBackground"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
+                        android:background="@drawable/shape_circle_primary"
+                        android:contentDescription="@string/settings_channel_bale_team"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_bale"
+                        android:tint="?attr/colorOnPrimaryContainer" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/baloobhaijaan2_medium"
+                            android:text="@string/settings_channel_bale_team"
+                            android:textColor="@color/white"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:fontFamily="@font/baloobhaijaan2_regular"
+                            android:text="@string/settings_channel_bale_team_url"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_marginStart="8dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_bale"
+                        android:tint="#E9BD96CC" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Thin divider between sections (this section has no card of its own). -->
+            <!-- خط نازک بین بخش‌ها (این بخش کارت خودش را ندارد). -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- ============ About us: team credit + version + Bazaar rating ============ -->
+            <!-- ============ درباره ما: تیم + نسخه + ثبت امتیاز بازار ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_about"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/baloobhaijaan2_regular"
+                android:lineSpacingMultiplier="1.2"
+                android:text="@string/settings_developed_by"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
+            <!-- Version number, right under the team line. -->
+            <!-- شمارهٔ نسخه، درست زیر خط تیم. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@string/settings_section_about"
+                    android:src="@drawable/ic_info"
+                    android:tint="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/txt_version"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/baloobhaijaan2_regular"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:textSize="13sp"
+                    tools:text="@string/settings_version" />
+            </LinearLayout>
+
+            <!-- "نظر و ثبت امتیاز" -> the app's page on Cafe Bazaar. -->
+            <!-- «نظر و ثبت امتیاز» → صفحهٔ اپ در کافه بازار. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_rate"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_rate"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="15sp"
+                app:icon="@drawable/ic_star"
+                app:iconGravity="textStart"
+                app:iconSize="18dp"
+                app:iconTint="?attr/colorPrimary"
+                app:strokeColor="?attr/colorOutline" />
+
+            <!-- Thin divider between sections (this section has no card of its own). -->
+            <!-- خط نازک بین بخش‌ها (این بخش کارت خودش را ندارد). -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="20dp"
+                android:background="?attr/colorOutlineVariant" />
+
+            <!-- ============ Developers ============ -->
+            <!-- ============ توسعه‌دهندگان ============ -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:fontFamily="@font/baloobhaijaan2_medium"
+                android:text="@string/settings_section_developers"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <!-- Developer card: avatar circle + name + role. -->
+            <!-- کارت توسعه‌دهنده: دایرهٔ آواتار + نام + عنوان شغلی. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:background="@drawable/shape_circle_primary"
+                    android:contentDescription="@string/settings_dev_name"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_person"
+                    android:tint="?attr/colorOnPrimaryContainer" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/baloobhaijaan2_medium"
+                        android:text="@string/settings_dev_name"
+                        android:textColor="?attr/colorOnSurface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:fontFamily="@font/baloobhaijaan2_regular"
+                        android:lineSpacingMultiplier="1.15"
+                        android:text="@string/settings_dev_role"
+                        android:textColor="?attr/colorOnSurfaceVariant"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Instagram + LinkedIn buttons (no GitHub, by the owner's decision). -->
+            <!-- دکمه‌های اینستاگرام + لینکدین (بدون گیت‌هاب، طبق تصمیم کارفرما). -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_instagram"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/baloobhaijaan2_medium"
+                    android:text="@string/settings_instagram"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp"
+                    app:icon="@drawable/ic_instagram"
+                    app:iconGravity="textStart"
+                    app:iconSize="18dp"
+                    app:iconTint="?attr/colorOnSurface"
+                    app:strokeColor="?attr/colorOutline" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_linkedin"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/baloobhaijaan2_medium"
+                    android:text="@string/settings_linkedin"
+                    android:textColor="?attr/colorOnSurface"
+                    android:textSize="14sp"
+                    app:icon="@drawable/ic_linkedin"
+                    app:iconGravity="textStart"
+                    app:iconSize="18dp"
+                    app:iconTint="?attr/colorOnSurface"
+                    app:strokeColor="?attr/colorOutline" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

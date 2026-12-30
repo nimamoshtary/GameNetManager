@@ -1,6 +1,7 @@
 package ir.lifeplus.gamenethelper.view
 
 import androidx.appcompat.app.AppCompatActivity
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
@@ -11,7 +12,6 @@ import ir.lifeplus.gamenethelper.databinding.ActivityMainBinding
 import ir.lifeplus.gamenethelper.presenter.Presenter
 import ir.lifeplus.gamenethelper.view.utils.AngledGradientDrawable
 import ir.lifeplus.gamenethelper.view.utils.ThemeHelper
-import ir.lifeplus.gamenethelper.view.bottomsheet.BackupModel
 
 //Activity connected to the activity_main.xml layout
 //Activity اصلی که به activity_main.xml وصل است: میزبان فرگمنت‌ها، ناوبری پایین و سوییچ تم
@@ -106,11 +106,16 @@ class MainActivity : AppCompatActivity() , ContractPV.View {
 
             }
 
-            //آیکون بکاپ در ToolBar2 → باز کردن ورقهٔ پشتیبان‌گیری
-            //Backup icon in ToolBar2 -> open the backup bottom sheet
-            imgBackup.setOnClickListener {
-                val sheet = BackupModel()
-                sheet.show(supportFragmentManager, sheet.tag)
+            //آیکون تنظیمات در ToolBar2 → باز کردن صفحهٔ تنظیمات
+            //Settings icon in ToolBar2 -> open the settings screen
+            imgSettings.setOnClickListener {
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+            }
+
+            //آیکون تنظیمات کنار سوییچ تم در خانه → همان صفحهٔ تنظیمات
+            //Settings icon next to the theme switch on Home -> the same settings screen
+            imgSettingsHome.setOnClickListener {
+                startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
             }
 
         }

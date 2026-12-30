@@ -34,4 +34,13 @@
         <item name="fontFamily">@font/shadowhand</item>
     </style>
 
+    <!-- کروپ دایره‌ای آواتار/آیکون‌های bitmap در تنظیمات (ShapeableImageView).
+         cornerSize=50% یعنی دایرهٔ کامل؛ برای گوشه‌های گردتر عدد کمتر بگذار.
+         Circular crop for bitmap avatars/icons in Settings (ShapeableImageView).
+         cornerSize=50% is a full circle; use a smaller value for a softer radius. -->
+    <style name="SettingsAvatarCircle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
 </resources>

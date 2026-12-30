@@ -69,4 +69,24 @@ object FirstRunHelper {
         prefs.edit { putBoolean(KEY_PRIVACY_ACCEPTED, true) }
     }
 
+    //Does the user allow error reports to be sent? Default true, so nothing changes for
+    //users who never open Settings; section 9 of the policy promises an opt-out switch.
+    //آیا کاربر اجازهٔ ارسال گزارش خطا را می‌دهد؟ پیش‌فرض true است تا برای کاربرانی که
+    //هرگز تنظیمات را باز نمی‌کنند چیزی عوض نشود؛ بخش ۹ سیاست وعدهٔ سوییچ opt-out را داده.
+    private const val KEY_ERROR_REPORT_ENABLED = "error_report_enabled"
+
+    //true until the user switches "ارسال گزارش خطا" off in Settings.
+    //تا وقتی کاربر «ارسال گزارش خطا» را در تنظیمات خاموش نکرده true است.
+    fun isErrorReportEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_ERROR_REPORT_ENABLED, true)
+    }
+
+    //Store the opt-out choice; ErrorReporter checks it before every enqueue.
+    //ذخیرهٔ انتخاب opt-out؛ ErrorReporter قبل از هر enqueue آن را چک می‌کند.
+    fun setErrorReportEnabled(context: Context, enabled: Boolean) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit { putBoolean(KEY_ERROR_REPORT_ENABLED, enabled) }
+    }
+
 }
