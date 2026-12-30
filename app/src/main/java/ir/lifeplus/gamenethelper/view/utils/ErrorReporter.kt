@@ -41,6 +41,14 @@ object ErrorReporter {
             Log.d(TAG, "error reporting is off; report dropped")
             return
         }
+        //No privacy consent yet (first run before the dialog, or the user declined)
+        //-> not a single byte may leave the device.
+        //هنوز موافقت حریم خصوصی داده نشده (اولین اجرا قبل از دیالوگ، یا انصراف کاربر)
+        //→ حتی یک بایت هم نباید از دستگاه خارج شود.
+        if (!FirstRunHelper.isPrivacyAccepted(context)) {
+            Log.d(TAG, "privacy consent missing; report dropped")
+            return
+        }
 
         //All work (network lookup + queue write) happens off the main thread.
         //همهٔ کارها (جستجوی IP + نوشتن در صف) خارج از thread اصلی انجام می‌شود.

@@ -55,9 +55,11 @@ object BaleQueue {
     }
 
     // پاک کردن کل صف
-    // Drop every queued message (used only when nothing needs to be kept).
-    // حذف همهٔ پیام‌های صف.
-    private fun clearAll(context: Context) {
+    // Drop every queued message (used when the user declines the privacy policy:
+    // those messages were collected before any consent and must never be sent).
+    // حذف همهٔ پیام‌های صف (وقتی کاربر از سیاست حریم خصوصی انصراف می‌دهد:
+    // این پیام‌ها قبل از هر موافقتی جمع شده‌اند و نباید هرگز ارسال شوند).
+    fun clearAll(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().remove(KEY_QUEUE).apply()
         Log.d(TAG, "Cleared queue")
@@ -69,6 +71,15 @@ object BaleQueue {
     // dropped, on failure it is kept for the next attempt.
     // ارسال تک‌تک پیام‌ها؛ موفق → حذف، ناموفق → نگه داشته می‌شود.
     fun drainAndSend(context: Context) {
+        //No privacy consent (first run before the dialog, or the user declined)
+        //-> nothing may leave the device, not even a message already in the queue.
+        //هنوز موافقت حریم خصوصی داده نشده (اولین اجرا قبل از دیالوگ، یا انصراف کاربر)
+        //→ هیچ‌چیز نباید از دستگاه خارج شود، حتی پیامی که از قبل در صف است.
+        if (!FirstRunHelper.isPrivacyAccepted(context)) {
+            Log.d(TAG, "drainAndSend: privacy consent missing; queue kept, nothing sent")
+            return
+        }
+
         val list = readAll(context)
         if (list.isEmpty()) {
             Log.d(TAG, "drainAndSend: queue empty")

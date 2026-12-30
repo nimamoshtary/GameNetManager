@@ -61,9 +61,12 @@ object PrivacyConsentDialog {
             onAccepted()
         }
 
-        //Decline = leave the app; the policy cannot be skipped.
-        //انصراف = خروج از اپ؛ سیاست قابل رد شدن نیست.
+        //Decline = leave the app; the policy cannot be skipped. Anything queued so far
+        //was collected without consent, so it is dropped and can never be sent later.
+        //انصراف = خروج از اپ؛ سیاست قابل رد شدن نیست. هرچه تا این لحظه صف شده بدون
+        //موافقت جمع شده و باید حذف شود تا هرگز بعداً ارسال نشود.
         consent.btnPrivacyDecline.setOnClickListener {
+            BaleQueue.clearAll(activity)
             dialog.dismiss()
             activity.finish()
         }
