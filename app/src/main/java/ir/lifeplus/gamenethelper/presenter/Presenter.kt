@@ -1580,7 +1580,8 @@ class BackupPresenter : ContractPV.BackupPresenter {
     private suspend fun finishImport(factures: List<FactureItem>, operators: List<OperatorItem>) {
 
         val v = View
-        if (v == null) return
+        val context = appContext
+        if (v == null || context == null) return
 
         try {
             //Last-moment lock re-check: a facture may have been opened while the dialog
@@ -1593,30 +1594,45 @@ class BackupPresenter : ContractPV.BackupPresenter {
                 return
             }
 
-            //Operators first: a facture below may reference them by name.
-            //اول اپراتورها: ردیف‌های پایین ممکن است با نام به آن‌ها اشاره کنند.
-            for (operator in operators) tableOperator!!.insert(operator)
+            //ONE Room transaction for BOTH writes: if anything throws in the middle
+            //(a bad row, a cancelled coroutine, a full disk), SQLite rolls everything
+            //back - no operator and no facture survives a failed restore, so "failed"
+            //really means "nothing changed". The UI calls stay OUTSIDE the block
+            //because withTransaction runs it on a background thread.
+            //یک تراکنش Room برای هر دو نوشتن: اگر وسط کار exception بدهد (ردیف خراب،
+            //لغو شدن coroutine، پر شدن دیسک)، SQLite همه‌چیز را برمی‌گرداند - هیچ
+            //اپراتور و هیچ فاکتوری از بازیابیِ ناموفق جان سالم به در نمی‌برد، پس
+            //«ناموفق» واقعاً یعنی «هیچ تغییری رخ نداده». فراخوانی‌های UI بیرونِ بلوک
+            //می‌مانند چون withTransaction آن را روی thread پس‌زمینه اجرا می‌کند.
+            val (imported, skippedCount) = database.getdb(context).withTransaction {
 
-            //Merge: fingerprints of what is already in the DB, then keep only the
-            //factures whose fingerprint is new (duplicates inside the file count too).
-            //ادغام: اثر انگشت‌های چیزی که از قبل در دیتابیس هست، سپس فقط فاکتورهایی
-            //نگه داشته می‌شوند که اثر انگشتشان تازه باشد (تکراری‌های داخل فایل هم حساب‌اند).
-            val seen = HashSet<String>()
-            for (existing in tableFacture!!.getAllFacture())
-                seen.add(BackupManager.fingerprint(existing))
+                //Operators first: a facture below may reference them by name.
+                //اول اپراتورها: ردیف‌های پایین ممکن است با نام به آن‌ها اشاره کنند.
+                for (operator in operators) tableOperator!!.insert(operator)
 
-            val fresh = ArrayList<FactureItem>()
-            var skipped = 0
-            for (facture in factures) {
-                if (seen.add(BackupManager.fingerprint(facture))) fresh.add(facture)
-                else skipped++
+                //Merge: fingerprints of what is already in the DB, then keep only the
+                //factures whose fingerprint is new (duplicates inside the file count too).
+                //ادغام: اثر انگشت‌های چیزی که از قبل در دیتابیس هست، سپس فقط فاکتورهایی
+                //نگه داشته می‌شوند که اثر انگشتشان تازه باشد (تکراری‌های داخل فایل هم حساب‌اند).
+                val seen = HashSet<String>()
+                for (existing in tableFacture!!.getAllFacture())
+                    seen.add(BackupManager.fingerprint(existing))
+
+                val fresh = ArrayList<FactureItem>()
+                var skipped = 0
+                for (facture in factures) {
+                    if (seen.add(BackupManager.fingerprint(facture))) fresh.add(facture)
+                    else skipped++
+                }
+
+                //Nothing is ever deleted or overwritten; fresh rows only get new auto ids.
+                //هیچ‌چیز حذف یا بازنویسی نمی‌شود؛ ردیف‌های تازه فقط شناسهٔ خودکار تازه می‌گیرند.
+                if (fresh.isNotEmpty()) tableFacture!!.insertFactures(fresh)
+
+                fresh.size to skipped
             }
 
-            //Nothing is ever deleted or overwritten; fresh rows only get new auto ids.
-            //هیچ‌چیز حذف یا بازنویسی نمی‌شود؛ ردیف‌های تازه فقط شناسهٔ خودکار تازه می‌گیرند.
-            if (fresh.isNotEmpty()) tableFacture!!.insertFactures(fresh)
-
-            v.ShowImportResult(fresh.size, skipped)
+            v.ShowImportResult(imported, skippedCount)
 
         } catch (e: CancellationException) {
             //The sheet was closed mid-operation; let the coroutine die quietly instead of
