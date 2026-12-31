@@ -140,10 +140,55 @@ interface StatisticDao : BaseDao<StatisticItem> {
     suspend fun getAllStatistic() :List<StatisticItem>
     //Retrieve and return the date statistics you entered
     //برگرداندن آمار یک تاریخ مشخص؛ NULLABLE اگر آن روز ثبت نشده باشد
-    // (HomePresenter creates the row with zeros when it is missing).
-    //اگر آن روز ثبت نشده باشد null برمی‌گردد (HomePresenter ردیفِ صفر می‌سازد).
+    // (HomePresenter hands the view an in-memory zero row when it is missing; it does NOT write).
+    //اگر آن روز ثبت نشده باشد null برمی‌گردد (HomePresenter یک ردیفِ صفرِ در حافظه به نما
+    //می‌دهد؛ در دیتابیس چیزی نمی‌نویسد).
     @Query("SELECT * FROM tableStatistic WHERE date = :statisticsDate")
     suspend fun getStatisticByDate( statisticsDate:String) :StatisticItem?
+
+    //Create a day's zero row ONLY when it is still missing. IGNORE (not REPLACE) means a
+    //row that another writer just created — e.g. PayFacture inside its transaction — is
+    //never overwritten with zeros. REPLACE used to silently wipe a freshly paid day.
+    //ساختِ ردیفِ صفرِ یک روز فقط وقتی که هنوز وجود ندارد. IGNORE (نه REPLACE) یعنی
+    //ردیفی که نویسندهٔ دیگری تازه ساخته — مثلاً PayFacture داخل تراکنشش — هرگز با صفر
+    //جایگزین نمی‌شود. قبلاً REPLACE بی‌صدا روزِ تازه‌پرداخت‌شده را پاک می‌کرد.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(obj: StatisticItem)
+
+    //--- Atomic increments: ONE statement each, no read-modify-write ---
+    //A payment reads the row, adds to it and writes the WHOLE row back; if a facture is
+    //closed between that read and that write, the close (hours/closed amount) would be
+    //erased, and vice versa. `SET col = col + ?` lets SQLite serialise the additions so
+    //neither side can lose the other's numbers.
+    //--- افزایش‌های اتمیک: هر کدام یک دستور، بدون خواندن-تغییر-نوشتن ---
+    //پرداخت ردیف را می‌خواند، به‌ آن اضافه می‌کند و کل ردیف را برمی‌گرداند؛ اگر وسطِ این
+    //خواندن و نوشتن فاکتوری بسته شود، ساعت/مبلغِ بسته‌شده پاک می‌شود، و بالعکس.
+    //«SET col = col + ?» به SQLite اجازه می‌دهد اضافه‌ها را پشت سر هم اجرا کند تا هیچ‌کدام
+    //اعدادِ دیگری را از دست ندهد.
+
+    //Played hours of sessions closed on that date.
+    //ساعت بازیِ نشست‌هایی که در آن تاریخ بسته شده‌اند.
+    @Query("UPDATE tableStatistic SET HoursPlayed = HoursPlayed + :hours WHERE date = :date")
+    suspend fun addHours(date: String, hours: Double)
+
+    //Value of factures closed on that date (NOT reduced when they are later paid).
+    //مبلغ فاکتورهایی که در آن تاریخ بسته شده‌اند (هنگام پرداختِ بعدی کم نمی‌شود).
+    @Query("UPDATE tableStatistic SET ClosedPrice = ClosedPrice + :amount WHERE date = :date")
+    suspend fun addClosedPrice(date: String, amount: Long)
+
+    //All four payment counters of one day in a single statement (revenue, regular-customer
+    //revenue, visitors, invoices) — the row must already exist (call insertIgnore first).
+    //هر چهار شمارندهٔ پرداختِ یک روز در یک دستور واحد (درآمد، درآمد مشتریان ثابت،
+    //بازدید، فاکتور) — ردیف باید از قبل وجود داشته باشد (اول insertIgnore صدا زده شود).
+    @Query(
+        "UPDATE tableStatistic SET " +
+            "Pricereceived = Pricereceived + :received, " +
+            "PriceWithPlayer = PriceWithPlayer + :withPlayer, " +
+            "PlayerCount = PlayerCount + :visitors, " +
+            "FactureCount = FactureCount + 1 " +
+            "WHERE date = :date"
+    )
+    suspend fun addPayment(date: String, received: Long, withPlayer: Long, visitors: Int)
 
     //All daily statistics of a date range (used by the weekly report; at most one row per day)
     //همهٔ آمار روزانهٔ یک بازهٔ تاریخ (برای گزارش هفتگی؛ حداکثر یک ردیف برای هر روز)

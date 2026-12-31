@@ -1,5 +1,6 @@
 package ir.lifeplus.gamenethelper.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -219,7 +220,29 @@ data class StatisticItem(
     //جمع می‌شود (گزارش هفتگی همین‌طور با SUM(CAST(PlayedTimeH AS REAL)) انجام می‌دهد).
     //Number of invoices recorded on this day
     //تعداد فاکتورهای ثبت‌شده در این روز
-    val FactureCount: Int
+    val FactureCount: Int,
+    //Total played hours of sessions that ENDED on this day (added when a facture closes,
+    //independent of payment). Needed by shift closing and shown in the day list.
+    //جمع ساعت بازیِ نشست‌هایی که در این روز تمام شده‌اند (هنگام بستن فاکتور اضافه می‌شود،
+    //مستقل از پرداخت). برای بستن شیفت لازم است و در فهرست روزها نمایش داده می‌شود.
+    //DEFAULT 0 on the column + default 0.0 here: migration 25 -> 26 uses ADD COLUMN,
+    //so rows written before the upgrade start at zero instead of NULL.
+    //ستون DEFAULT 0 دارد و اینجا هم پیش‌فرض 0.0 است: مهاجرت ۲۵ → ۲۶ با ADD COLUMN انجام
+    //می‌شود، پس ردیف‌های قدیمی به‌جای NULL از صفر شروع می‌شوند.
+    @ColumnInfo(defaultValue = "0")
+    val HoursPlayed: Double = 0.0,
+    //Total value of factures CLOSED on this day, paid or not (added when a facture closes).
+    //ClosedPrice - Pricereceived = money the center is still owed; the owner sees a
+    //shortfall on the day it happens and watches it fill in as payments arrive.
+    //جمع مبلغ فاکتورهایی که در این روز بسته شده‌اند، پرداخت‌شده یا نه (هنگام بستن اضافه
+    //می‌شود). ClosedPrice منهای Pricereceived یعنی پولی که هنوز به مرکز نرسیده؛ صاحب
+    //مجموعه کسری را در همان روز می‌بیند و با آمدن پرداخت‌ها پر می‌شود.
+    //NOT decremented on payment (user decision 30 Dec 2026): it keeps meaning
+    //"closed that day" so the day list can be summed without tracking payments back.
+    //هنگام پرداخت کم نمی‌شود (تصمیم کاربر ۳۰ دسامبر ۲۰۲۶): همچنان معنای «بسته‌شده در آن
+    //روز» را دارد تا فهرست روزها بدون ردگیریِ پرداخت‌ها قابل جمع زدن باشد.
+    @ColumnInfo(defaultValue = "0")
+    val ClosedPrice: Long = 0
 )
 
 //A table that closes one row per week (Saturday to Friday of the previous week) and never deletes anything.

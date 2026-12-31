@@ -113,6 +113,9 @@
     <string name="home_comfortable_operator">راحت ترین اپراتور:</string>
     <string name="home_popular_operator">محبوب ترین اپراتور:</string>
     <string name="btn_manage_operators">مدیریت اپراتور ها</string>
+    <!-- Content descriptions of the day pager arrows — توصیف دسترس‌پذیری فلش‌های پیمایش روز -->
+    <string name="day_next_desc">روز بعدی</string>
+    <string name="day_prev_desc">روز قبلی</string>
 
     <!--    دکمه‌های افزودن-->
     <string name="btn_add_facture">افزودن فاکتور</string>

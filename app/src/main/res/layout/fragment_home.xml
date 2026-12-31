@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Home: banner, then ONE continuous dark card that holds the horizontal day RecyclerView on
+  top (one page per day, swipe left/right for older days), a thin divider, and the weekly
+  operator statistics below it. The old layout had two separate cards with the page
+  background showing between them, so they looked like floating islands.
+
+  خانه: بنر، بعد یک کارتِ تیرهٔ یکپارچه که RecyclerView افقی روزها را در خودش دارد (هر
+  صفحه یک روز؛ اسکرول چپ/راست برای روزهای قبلی)، یک خط جداکنندهٔ نازک، و بعد آمار هفتگی
+  اپراتورها. چیدمان قبلی دو کارتِ جدا بود و پس‌زمینهٔ صفحه بین‌شان می‌افتاد، برای همین
+  مثل جزیره‌های شناور به نظر می‌رسیدند.
+-->
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -23,604 +34,385 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <androidx.cardview.widget.CardView
-            android:id="@+id/cardView"
-            android:layout_width="338dp"
+            android:id="@+id/card_home_block"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
             android:layout_marginTop="-26dp"
+            android:layout_marginEnd="12dp"
             android:backgroundTint="?attr/android:panelColorBackground"
             app:cardCornerRadius="18dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/imageView">
 
-            <TextView
-                android:id="@+id/btn_nextday"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center|top"
-                android:layout_marginTop="10dp"
-                android:layout_marginEnd="22dp"
-                android:background="@android:drawable/ic_media_play"
-                android:gravity="center"
-                android:padding="0dp"
-                android:rotation="180"
-                android:textColor="@color/black"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/btn_previusday"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_gravity="center|top"
-                android:layout_marginStart="22dp"
-                android:layout_marginTop="10dp"
-                android:background="@android:drawable/ic_media_play"
-                android:gravity="center"
-                android:padding="0dp"
-                android:textColor="@color/black"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/txt_statistic"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="50dp"
-                android:layout_marginTop="58dp"
-                android:fontFamily="@font/baloobhaijaan2_bold"
-                android:text="@string/home_report_title"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txt_day"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="50dp"
-                android:layout_marginTop="88dp"
-                android:fontFamily="@font/baloobhaijaan2_bold"
-                android:text="1404/04/26"
-                android:textColor="@color/white"
-                android:textSize="19sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/txt_profit"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="50dp"
-                android:layout_marginTop="115dp"
-                android:fontFamily="@font/baloobhaijaan2_bold"
-                android:text="-5,000"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <com.github.mikephil.charting.charts.PieChart
-                android:id="@+id/pieChart"
-                android:layout_width="110dp"
-                android:layout_height="110dp"
-                android:layout_gravity="end"
-                android:layout_marginTop="60dp"
-                android:layout_marginEnd="10dp" />
-
-            <HorizontalScrollView
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="118dp"
-                android:layout_marginStart="22dp"
-                android:layout_marginTop="180dp"
-                android:layout_marginEnd="22dp">
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
+                <!-- Days of the last 30 days, one page each — روزهای ۳۰ روز اخیر، هر کدام یک صفحه -->
+                <!-- FrameLayout wrapper so the pager arrows can be centred VERTICALLY against the
+                     day page itself (not against the whole card, which also holds the weekly
+                     stats below). Arrows are drawn after the RecyclerView, so they sit on top.
+                     قابِ دور RecyclerView تا فلش‌های پیمایش نسبت به خودِ صفحهٔ روز وسط‌چین شوند
+                     (نه نسبت به کل کارت که آمار هفتگی را هم در پایین دارد). فلش‌ها بعد از
+                     RecyclerView تعریف شده‌اند، پس روی آن رسم می‌شوند. -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/recycler_days"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never"
+                        android:scrollbars="none"
+                        tools:listitem="@layout/item_day_stat" />
+
+                    <!-- Day pager arrows, centred on the day page: left/right chevrons point the
+                         way the list moves. Sides and glyph are set in HomeFragment from the
+                         list's real layout direction (RTL: < is next/older, LTR: > is next).
+                         فلش‌های پیمایش روز، وسط‌چینِ صفحهٔ روز: تیرها در جهت حرکت لیست اشاره
+                         می‌کنند. سمت و جهت تیر در HomeFragment بر اساس جهت واقعی لیست تنظیم
+                         می‌شود (راست‌چین: < یعنی بعدی/قدیمی‌تر؛ چپ‌چین: > بعدی). -->
+                    <ImageView
+                        android:id="@+id/btn_day_next"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_gravity="center_vertical|start"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginTop="10dp"
+                        android:contentDescription="@string/day_next_desc"
+                        android:padding="5dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_left" />
+
+                    <ImageView
+                        android:id="@+id/btn_day_prev"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_gravity="center_vertical|end"
+                        android:layout_marginEnd="8dp"
+                        android:layout_marginTop="10dp"
+                        android:contentDescription="@string/day_prev_desc"
+                        android:padding="5dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_arrow_right" />
+                </FrameLayout>
+
+                <!-- The two weekly halves sit directly under the day card (no divider) — دو نیمهٔ هفتگی مستقیم زیر کارت روز (بدون خط جداکننده) -->
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="118dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:padding="10dp">
 
+                    <!-- Most popular operator (weekly) — آرشیو اپراتورِ محبوب (هفتگی) -->
                     <LinearLayout
-                        android:layout_width="90dp"
-                        android:layout_height="105dp"
-                        android:background="@drawable/shape_player"
-                        android:backgroundTint="#0E5EC2"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="8dp">
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="12dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/home_income"
-                            android:textColor="#FFFFFF"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/txt_income"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="15,000"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/shape_circle"
+                                android:backgroundTint="#1D1E37"
+                                android:fontFamily="@font/baloobhaijaan2_medium"
+                                android:padding="1dp"
+                                android:text="@string/home_popular_operator"
+                                android:textColor="#EADFDF"
+                                android:textSize="10sp" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="-3dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/unit_toman"
-                            android:textColor="#FFFFFF"
-                            android:textSize="12sp" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/baloobhaijaan2_medium"
+                                android:text="@string/unit_week"
+                                android:textColor="#A5A9A2A2"
+                                android:textSize="8sp" />
+                        </LinearLayout>
+
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="110dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/shape_player"
+                            android:backgroundTint="#FC12141B">
+
+                            <TextView
+                                android:id="@+id/txt_bestCP1Operator"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="27dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_1"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/txt_bestCP2Operator"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="53dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_2"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/txt_bestCP3Operator"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="79dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_3"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
+
+                            <TextView
+                                android:id="@+id/txt_bestCP1Count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="27dp"
+                                android:text="80"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
+
+                            <TextView
+                                android:id="@+id/txt_bestCP2Count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="53dp"
+                                android:text="61"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
+
+                            <TextView
+                                android:id="@+id/txt_bestCP3Count"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="79dp"
+                                android:text="50"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="31dp"
+                                android:text="@string/unit_person"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="6sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="57dp"
+                                android:text="@string/unit_person"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="6sp" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="16dp"
+                                android:layout_marginTop="83dp"
+                                android:text="@string/unit_person"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="6sp" />
+                        </RelativeLayout>
                     </LinearLayout>
 
+                    <!-- Most comfortable operator (weekly) — آرشیو اپراتورِ راحت (هفتگی) -->
                     <LinearLayout
-                        android:layout_width="90dp"
-                        android:layout_height="105dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/shape_player"
-                        android:backgroundTint="#C7E4FF"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="8dp"
-                        android:visibility="gone">
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="12dp"
-                            android:text="@string/home_expenses"
-                            android:textColor="#000000"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/txt_expenses"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:text="20,000"
-                            android:textColor="#000000"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/shape_circle"
+                                android:backgroundTint="#1D1E37"
+                                android:fontFamily="@font/baloobhaijaan2_medium"
+                                android:padding="1dp"
+                                android:text="@string/home_comfortable_operator"
+                                android:textColor="#EADFDF"
+                                android:textSize="10sp" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="-3dp"
-                            android:text="@string/unit_toman"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:fontFamily="@font/baloobhaijaan2_medium"
+                                android:text="@string/unit_week"
+                                android:textColor="#A5A9A2A2"
+                                android:textSize="8sp" />
+                        </LinearLayout>
 
-                    <LinearLayout
-                        android:layout_width="90dp"
-                        android:layout_height="105dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/shape_player"
-                        android:backgroundTint="#52D2F6"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="8dp">
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="110dp"
+                            android:layout_marginTop="6dp"
+                            android:background="@drawable/shape_player"
+                            android:backgroundTint="#FC12141B">
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/home_income"
-                            android:textColor="#000000"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/txt_comfortable1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="27dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_1"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="-3dp"
-                            android:layout_marginBottom="3dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/home_income_registered"
-                            android:textColor="#000000"
-                            android:textSize="8sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/txt_comfortable2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="53dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_2"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
 
-                        <TextView
-                            android:id="@+id/txt_registered_customer_income"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="3,000"
-                            android:textColor="#000000"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/txt_comfortable3"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentTop="true"
+                                android:layout_alignParentEnd="true"
+                                android:layout_marginTop="79dp"
+                                android:layout_marginEnd="15dp"
+                                android:text="@string/home_operator_3"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="-3dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/unit_toman"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                            <TextView
+                                android:id="@+id/txt_mostTimePlay1"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="27dp"
+                                android:text="110:50"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
 
-                    <LinearLayout
-                        android:layout_width="90dp"
-                        android:layout_height="105dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/shape_player"
-                        android:backgroundTint="#E9BD96CC"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="8dp"
-                        android:paddingStart="0dp"
-                        android:paddingEnd="0dp">
+                            <TextView
+                                android:id="@+id/txt_mostTimePlay2"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="53dp"
+                                android:text="105:14"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="10dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/home_customers_count"
-                            android:textColor="#000000"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/txt_mostTimePlay3"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="25dp"
+                                android:layout_marginTop="79dp"
+                                android:text="91:32"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="9sp"
+                                tools:ignore="HardcodedText" />
 
-                        <TextView
-                            android:id="@+id/txt_customer_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="10dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="89"
-                            android:textColor="#000000"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginTop="31dp"
+                                android:text="@string/unit_hour"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="5sp" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginTop="-3dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/unit_person"
-                            android:textColor="#000000"
-                            android:textSize="12sp" />
-                    </LinearLayout>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginTop="57dp"
+                                android:text="@string/unit_hour"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="5sp" />
 
-                    <LinearLayout
-                        android:layout_width="90dp"
-                        android:layout_height="105dp"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/shape_player"
-                        android:backgroundTint="#9370DC"
-                        android:gravity="center"
-                        android:orientation="vertical"
-                        android:padding="8dp"
-                        android:paddingStart="-2dp"
-                        android:paddingEnd="-2dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="16dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="@string/home_factures_count"
-                            android:textColor="#000000"
-                            android:textSize="17sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/txt_facture_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:layout_marginBottom="14dp"
-                            android:fontFamily="@font/baloobhaijaan2_medium"
-                            android:text="50"
-                            android:textColor="#000000"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_marginTop="83dp"
+                                android:text="@string/unit_hour"
+                                android:textColor="#E5EADFDF"
+                                android:textSize="5sp" />
+                        </RelativeLayout>
                     </LinearLayout>
                 </LinearLayout>
-            </HorizontalScrollView>
-
-            <RelativeLayout
-                android:layout_width="156dp"
-                android:layout_height="110dp"
-                android:layout_gravity="bottom|end"
-                android:layout_marginTop="310dp"
-                android:layout_marginEnd="10dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/shape_player"
-                android:backgroundTint="#FC12141B">
-
-                <TextView
-                    android:id="@+id/txt_comfortable1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="27dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_1"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_comfortable2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="53dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_2"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_comfortable3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="79dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_3"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_mostTimePlay1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="27dp"
-                    android:text="110:50"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_mostTimePlay2"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="53dp"
-                    android:text="105:14"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_mostTimePlay3"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="79dp"
-                    android:text="91:32"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginTop="31dp"
-                    android:text="@string/unit_hour"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="5sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginTop="57dp"
-                    android:text="@string/unit_hour"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="5sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginTop="83dp"
-                    android:text="@string/unit_hour"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="5sp" />
-            </RelativeLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="22dp"
-                android:layout_marginBottom="108dp"
-                android:background="@drawable/shape_circle"
-                android:backgroundTint="#1D1E37"
-                android:fontFamily="@font/baloobhaijaan2_medium"
-                android:padding="1dp"
-                android:text="@string/home_comfortable_operator"
-                android:textColor="#EADFDF"
-                android:textSize="10sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|end"
-                android:layout_marginEnd="100dp"
-                android:layout_marginBottom="110dp"
-                android:fontFamily="@font/baloobhaijaan2_medium"
-                android:text="@string/unit_week"
-                android:textColor="#E5A9A2A2"
-                android:textSize="8sp" />
-
-            <RelativeLayout
-                android:layout_width="156dp"
-                android:layout_height="110dp"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="315dp"
-                android:layout_marginBottom="10dp"
-                android:background="@drawable/shape_player"
-                android:backgroundTint="#FC12141B">
-
-                <TextView
-                    android:id="@+id/txt_bestCP1Operator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="27dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_1"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_bestCP2Operator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="53dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_2"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_bestCP3Operator"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentTop="true"
-                    android:layout_alignParentEnd="true"
-                    android:layout_marginTop="79dp"
-                    android:layout_marginEnd="15dp"
-                    android:text="@string/home_operator_3"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_bestCP1Count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="27dp"
-                    android:text="80"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_bestCP2Count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="53dp"
-                    android:text="61"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-                <TextView
-                    android:id="@+id/txt_bestCP3Count"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="25dp"
-                    android:layout_marginTop="79dp"
-                    android:text="50"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="9sp" />
-
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="31dp"
-                    android:text="@string/unit_person"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="6sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="57dp"
-                    android:text="@string/unit_person"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="6sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:layout_alignParentTop="true"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="83dp"
-                    android:text="@string/unit_person"
-                    android:textColor="#E5EADFDF"
-                    android:textSize="6sp" />
-            </RelativeLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="72dp"
-                android:layout_marginBottom="108dp"
-                android:background="@drawable/shape_circle"
-                android:backgroundTint="#1D1E37"
-                android:fontFamily="@font/baloobhaijaan2_medium"
-                android:padding="1dp"
-                android:text="@string/home_popular_operator"
-                android:textColor="#EADFDF"
-                android:textSize="10sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="bottom|start"
-                android:layout_marginStart="54dp"
-                android:layout_marginBottom="110dp"
-                android:fontFamily="@font/baloobhaijaan2_medium"
-                android:text="@string/unit_week"
-                android:textColor="#E5A9A2A2"
-                android:textSize="8sp" />
-
+            </LinearLayout>
         </androidx.cardview.widget.CardView>
 
         <TextView
@@ -628,12 +420,13 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp"
             android:fontFamily="@font/baloobhaijaan2_medium"
             android:text="@string/btn_manage_operators"
             android:textColor="@color/white"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/cardView" />
+            app:layout_constraintTop_toBottomOf="@+id/card_home_block" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </ScrollView>

@@ -12,7 +12,7 @@ import androidx.room.migration.Migration
 //تعریف دیتابیس Room: همهٔ entityهای اپ و تنها نقطهٔ دسترسی برای گرفتن instance آن
 @Database(
     entities = [PlayerItem::class,FactureItem::class,OperatorItem::class,StatisticItem::class,WeeklyItem::class],
-    version = 25,
+    version = 26,
     exportSchema = false)
 //Converters maps Room unsupported types (e.g. List <-> String) to storable columns
 //Converters نوع‌های پشتیبانی‌نشدهٔ Room (مثل List <-> String) را به ستون قابل ذخیره تبدیل می‌کند
@@ -168,6 +168,27 @@ abstract class database :RoomDatabase(){
             }
         }
 
+        //Migration 25 -> 26: adds the two daily-statistics columns written when a facture
+        //closes (played hours + closed amount). ADD COLUMN is safe on minSdk 23 — unlike
+        //DROP COLUMN, which needs SQLite 3.35 / Android 13 — so no table rebuild is needed
+        //and every existing row keeps its numbers with a zero in the new columns.
+        //مهاجرت ۲۵ → ۲۶: افزودن دو ستون آمار روزانه که هنگام بستن فاکتور نوشته می‌شوند
+        //(ساعت بازی + مبلغ بسته‌شده). ADD COLUMN روی minSdk 23 امن است — برخلاف DROP
+        //COLUMN که SQLite 3.35 / اندروید ۱۳ می‌خواهد — پس بازسازی جدول لازم نیست و همهٔ
+        //ردیف‌های موجود اعدادشان حفظ می‌شود و در ستون‌های جدید صفر می‌گیرند.
+        val MIGRATION_25_26 = object : Migration(25, 26) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                //DEFAULT 0 must be written explicitly: SQLite refuses NOT NULL ADD COLUMN
+                //without a default, and Room's schema check compares this default with
+                //@ColumnInfo(defaultValue = "0") on the entity.
+                //DEFAULT 0 باید صریح نوشته شود: SQLite افزودن ستونِ NOT NULL بدون پیش‌فرض
+                //را رد می‌کند و چکِ schema روم همین default را با @ColumnInfo(defaultValue = "0")
+                //در entity مقایسه می‌کند.
+                db.execSQL("ALTER TABLE `tableStatistic` ADD COLUMN `HoursPlayed` REAL NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `tableStatistic` ADD COLUMN `ClosedPrice` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         //Holds the one and only database instance. @Volatile makes the write visible to other threads
         //نگهدارندهٔ تنها instance دیتابیس. @Volatile باعث می‌شود نوشتن برای بقیهٔ threadها دیده شود
         @Volatile
@@ -189,7 +210,7 @@ abstract class database :RoomDatabase(){
                         database::class.java,"DB")
                         //Run hand-written migrations on version upgrade so existing user data survives
                         //اجرای migration دستی هنگام ارتقای نسخه تا دیتای موجود کاربر حفظ شود
-                        .addMigrations(MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25)
+                        .addMigrations(MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26)
                         //Do not wipe existing user data if the schema version does not match
                         //اگر نسخهٔ schema یکسان نبود، دیتای کاربر پاک نشود
                         .fallbackToDestructiveMigration(false)

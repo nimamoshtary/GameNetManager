@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Right chevron for the day pager (">" = previous, back towards today).
+  تیرِ سمت راست برای پیمایش روز («>» یعنی قبلی، برگشت به امروز).
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10,6 L8.59,7.41 L13.17,12 L8.59,16.58 L10,18 L16,12 Z" />
+</vector>

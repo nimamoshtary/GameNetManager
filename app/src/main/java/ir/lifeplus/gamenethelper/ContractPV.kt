@@ -116,7 +116,9 @@ interface ContractPV {
     //پرزنتر صفحهٔ خانه (آمار روزانه و نمودارها).
     interface HomePresenter{
         suspend fun OnAttach(view: HomeView, views:android.view.View)
-        fun GetChart()
+        //Pie chart for ONE day; the day-card adapter calls it per page.
+        //نمودار دایره‌ای برای یک روز؛ adapter کارتِ روز برای هر صفحه صدا می‌زندش.
+        fun BuildChart(item: StatisticItem): PieData
         fun OnDetach()
     }
 
@@ -204,12 +206,13 @@ interface ContractPV {
 
     }
 
-    //Home screen: numbers, chart and the "most ..." rankings.
-    //صفحهٔ خانه: اعداد، نمودار و رتبه‌بندی‌های «بیشترین ...».
+    //Home screen: one page per day in the horizontal RecyclerView, plus the "most ..." rankings.
+    //The chart is built by the adapter for EACH day, so SetChart/GetChart are gone.
+    //صفحهٔ خانه: یک صفحه برای هر روز در RecyclerView افقی، به‌علاوهٔ رتبه‌بندی‌های «بیشترین ...».
+    //نمودار را adapter برای هر روز می‌سازد، پس SetChart و GetChart حذف شدند.
     interface HomeView{
-        fun Run(item: StatisticItem, popularOP: List<Any>, mostCP: List<Any>, comfortableOP: List<Any>, mostTP: List<Any>)
+        fun Run(days: List<StatisticItem>, popularOP: List<Any>, mostCP: List<Any>, comfortableOP: List<Any>, mostTP: List<Any>)
         fun setTextValues(textViews: List<TextView>, values: List<String>)
-        fun SetChart(data: PieData)
     }
 
     //Operator management screen: render the operator table.

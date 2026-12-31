@@ -1,14 +1,22 @@
 package ir.lifeplus.gamenethelper.view
 
 import android.os.Bundle
+import android.view.Gravity
+import android.view.MotionEvent
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
-import com.github.mikephil.charting.data.PieData
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.github.mikephil.charting.charts.PieChart
 import ir.lifeplus.gamenethelper.ContractPV
+import ir.lifeplus.gamenethelper.R
 import ir.lifeplus.gamenethelper.databinding.FragmentHomeBinding
 import ir.lifeplus.gamenethelper.model.StatisticItem
 import ir.lifeplus.gamenethelper.presenter.HomePresenter
@@ -16,7 +24,7 @@ import ir.lifeplus.gamenethelper.view.bottomsheet.ManageOperator
 import kotlinx.coroutines.launch
 
 //Fragment connected to the fragment_home.xml layout
-//فرگمنت خانه: داشبورد آمار روزانه (درآمد، سود، مشتریان ثابت، رتبه‌بندی‌ها و نمودار دایره‌ای)
+//فرگمنت خانه: بنر، فهرست افقی روزهای اخیر (هر روز یک کارت با نمودار خودش) و آمار هفتگی اپراتورها
 class HomeFragment : Fragment() , ContractPV.HomeView {
 
     //Connecting the fragment to the layout (View) and the presenter (and then the model)
@@ -54,36 +62,64 @@ class HomeFragment : Fragment() , ContractPV.HomeView {
 
         }
 
+        //Day pager arrows. The list direction follows the device language, so the side that
+        //holds "older days" flips too: RTL (Persian) grows to the left, LTR (an English or
+        //left-aligned phone) grows to the right. Put the next/previous arrows on the matching
+        //sides and mirror the chevron so it always points the way the list moves.
+        //فلش‌های پیمایش روز. جهت لیست از زبان دستگاه می‌آید، پس سمتِ «روزهای قدیمی‌تر» هم عوض
+        //می‌شود: راست‌چین به چپ زیاد می‌شود و چپ‌چین به راست. فلش بعدی/قبلی در همان سمت
+        //گذاشته می‌شود و جهت تیر هم آینه می‌شود تا همیشه در جهت حرکت لیست اشاره کند.
+        orientDayArrows()
+        binding.btnDayNext.setOnClickListener { moveDay(+1) }
+        binding.btnDayPrev.setOnClickListener { moveDay(-1) }
+
     }
 
-    //Receive data from presenter and display it with the items
-    //دریافت داده از پرزنتر و نمایش آن‌ها روی Viewها
-    override fun Run(item: StatisticItem, popularOP: List<Any>, mostCP: List<Any>, comfortableOP: List<Any>, mostTP: List<Any>) {
+    //Place the two pager arrows on the correct sides for the list's real direction and point
+    //each chevron the way its list moves. Runs once, right after inflation.
+    //قرار دادن دو فلش پیمایش در سمت درستِ جهت واقعی لیست و اشارهٔ هر تیر در جهت حرکت خودش.
+    //یک بار، درست بعد از ساخت نما اجرا می‌شود.
+    private fun orientDayArrows() {
 
-        //Calculate profit and income generated from registered customers
-        //محاسبهٔ درآمد و سود امروز؛ سود = درآمد کل − هزینه‌ها
-        //Pricereceived is written by PayFacture from Price (not PayedPrice).
-        //Pricereceived را PayFacture از روی Price می‌نویسد (نه PayedPrice).
-        val TodaysIncome = item.Pricereceived
-        val TodaysProfit = TodaysIncome - item.PriceSpent
-        //Revenue only from invoices that have named (non-anonymous) players.
-        //درآمد فقط از فاکتورهایی که بازیکن نام‌دار (غیرناشناس) دارند.
-        val RegisteredCustomerIncome = item.PriceWithPlayer
+        val rtl = binding.recyclerDays.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val margin = (8 * resources.displayMetrics.density).toInt()
 
-/*        val TodaysExpenses = item.PriceSpent فعلا مخارج ثبت نمیشه که ضرر هم بکنیم
-        binding.txtExpenses.text = TodaysExpenses.toString() */
+        //Next = deeper into the past: left side on RTL, right side on LTR.
+        //بعدی = رفتن به گذشته: در راست‌چین سمت چپ، در چپ‌چین سمت راست.
+        placeArrow(
+            view = binding.btnDayNext, left = rtl, margin = margin,
+            icon = if (rtl) R.drawable.ic_arrow_left else R.drawable.ic_arrow_right
+        )
+        placeArrow(
+            view = binding.btnDayPrev, left = !rtl, margin = margin,
+            icon = if (rtl) R.drawable.ic_arrow_right else R.drawable.ic_arrow_left
+        )
 
-        // Setting data into the views and displaying them
-        // قرار دادن داده‌ها در Viewها و نمایششان
+    }
+
+    //One arrow: absolute side (so it does not depend on the view's own direction), equal
+    //margins on both edges, and the matching chevron.
+    //یک فلش: سمت مطلق (تا به جهت خودِ view وابسته نباشد)، حاشیهٔ یکسان در دو طرف، و تیرِ مناسب.
+    private fun placeArrow(view: ImageView, left: Boolean, margin: Int, icon: Int) {
+
+        val lp = view.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = (if (left) Gravity.LEFT else Gravity.RIGHT) or Gravity.CENTER_VERTICAL
+        lp.leftMargin = margin
+        lp.rightMargin = margin
+        view.layoutParams = lp
+        view.setImageResource(icon)
+
+    }
+
+    //Receive the day list from the presenter: one card per day in the horizontal RecyclerView,
+    //plus the weekly operator rankings in their own card.
+    //دریافت فهرست روزها از پرزنتر: یک کارت برای هر روز در RecyclerView افقی،
+    //به‌علاوهٔ رتبه‌بندی هفتگی اپراتورها در کارت جداگانهٔ خودشان.
+    override fun Run(days: List<StatisticItem>, popularOP: List<Any>, mostCP: List<Any>, comfortableOP: List<Any>, mostTP: List<Any>) {
+
+        //Weekly operator rankings live OUTSIDE the day cards now (they are not per-day data).
+        //رتبه‌بندی هفتگی اپراتورها حالا بیرون کارت‌های روز است (دادهٔ روزانه نیستند).
         binding.apply {
-
-            txtIncome.text = TodaysIncome.toString()
-            txtRegisteredCustomerIncome.text = RegisteredCustomerIncome.toString()
-            txtCustomerCount.text = item.PlayerCount.toString()
-            txtFactureCount.text = item.FactureCount.toString()
-            txtProfit.text = TodaysProfit.toString()
-            txtDay.text = item.date
-
             setTextValues(
                 listOf(txtBestCP1Operator, txtBestCP2Operator, txtBestCP3Operator),
                 popularOP.map { it.toString() }
@@ -102,26 +138,70 @@ class HomeFragment : Fragment() , ContractPV.HomeView {
             )
         }
 
-        //Calculating the required data for rendering the chart
-        //محاسبهٔ داده‌های لازم برای رسم نمودار (صدا زدن پرزنتر)
-        presenter.GetChart()
+        //One page per day, swipe left/right for older days (today is page 0).
+        //یک صفحه برای هر روز؛ اسکرول چپ/راست برای روزهای قدیمی‌تر (امروز صفحهٔ ۰).
+        binding.recyclerDays.layoutManager = LinearLayoutManager(requireView().context, RecyclerView.HORIZONTAL, false)
+        binding.recyclerDays.adapter = GenericAdapter(days, R.layout.item_day_stat, ::bindDay)
 
         //Note: در نسخه ی بعدی مدیریت شیفت را راه اندازی کن
     }
 
-    // Rendering the chart based on the input 'datas' received from the presenter
-    // رسم نمودار بر اساس داده‌های 'datas' که از پرزنتر آمده
-    override fun SetChart(datas: PieData) {
+    //Move the day list by exactly one page, stopping at both ends (page 0 is today).
+    //جابه‌جایی فهرست روزها دقیقاً به اندازهٔ یک صفحه، با توقف در دو انتها (صفحهٔ ۰ = امروز).
+    private fun moveDay(delta: Int) {
 
-        //Chart cosmetics: no description/legend, label in the centre, a 2s vertical animation.
-        //ظاهر نمودار: بدون توضیح و راهنما، برچسب در مرکز، انیمیشن عمودی ۲ ثانیه‌ای.
-        binding.pieChart.apply {
-            data = datas
+        val adapter = binding.recyclerDays.adapter ?: return
+        if (adapter.itemCount == 0) return
+        val lm = binding.recyclerDays.layoutManager as? LinearLayoutManager ?: return
+        val target = (lm.findFirstVisibleItemPosition() + delta)
+            .coerceIn(0, adapter.itemCount - 1)
+        binding.recyclerDays.smoothScrollToPosition(target)
+
+    }
+
+    //Fill one day card: numbers, profit and that day's own pie chart.
+    //پر کردن یک کارت روز: اعداد، سود و نمودار دایره‌ای همان روز.
+    private fun bindDay(v: View, item: StatisticItem) {
+
+        //Profit = revenue - expenses (expenses are still always 0).
+        //سود = درآمد − مخارج (مخارج هنوز همیشه صفر است).
+        val profit = item.Pricereceived - item.PriceSpent
+
+        //R ids stay snake_case (only ViewBinding properties are camelCased).
+        //شناسه‌های R همان snake_case می‌مانند (فقط پراپرتی‌های ViewBinding camelCase می‌شوند).
+        v.findViewById<TextView>(R.id.txt_day).text = item.date
+        v.findViewById<TextView>(R.id.txt_profit).text = profit.toString()
+        v.findViewById<TextView>(R.id.txt_income).text = item.Pricereceived.toString()
+        v.findViewById<TextView>(R.id.txt_registered_customer_income).text = item.PriceWithPlayer.toString()
+        v.findViewById<TextView>(R.id.txt_customer_count).text = item.PlayerCount.toString()
+        v.findViewById<TextView>(R.id.txt_facture_count).text = item.FactureCount.toString()
+
+        //Two horizontal scroll layers sit on top of each other: the day RecyclerView grabs
+        //every horizontal swipe to move between days, so the box strip inside the card never
+        //received one and could not scroll. Claim the gesture ONLY when the touch STARTS on
+        //the strip (requestDisallowInterceptTouchEvent at ACTION_DOWN); a touch anywhere else
+        //on the card still moves between days.
+        //دو لایهٔ اسکرول افقی روی هم نشسته‌اند: RecyclerView روزها هر اسکرول افقی را برای
+        //جابه‌جایی بین روزها برمی‌دارد، پس نوار جعبه‌ها داخل کارت هیچ‌وقت لمسی نمی‌گرفت و
+        //اسکرول نمی‌شد. مالکیت فقط وقتی ادعا می‌شود که لمس روی خودِ نوار شروع شود
+        //(requestDisallowInterceptTouchEvent در ACTION_DOWN)؛ لمسِ بقیهٔ کارت همچنان
+        //بین روزها جابه‌جا می‌کند.
+        v.findViewById<HorizontalScrollView>(R.id.hscroll_days).setOnTouchListener { view, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                view.parent?.requestDisallowInterceptTouchEvent(true)
+            }
+            false
+        }
+
+        //Chart cosmetics: no description/legend, label in the centre. No animation here —
+        //re-binding on every swipe would restart it and make scrolling feel laggy.
+        //ظاهر نمودار: بدون توضیح و راهنما، برچسب در مرکز. اینجا انیمیشن ندارد چون با هر
+        //اسکرول دوباره ساخته می‌شود و لمس را کند می‌کند.
+        v.findViewById<PieChart>(R.id.pieChart).apply {
+            data = presenter.BuildChart(item)
             description.isEnabled = false
-            centerText = datas.dataSet.label
-            setCenterTextSize(16f)
-            animateY(2000)
-            animateX(1000)
+            centerText = data.dataSet.label
+            setCenterTextSize(14f)
             legend.isEnabled = false
         }
 

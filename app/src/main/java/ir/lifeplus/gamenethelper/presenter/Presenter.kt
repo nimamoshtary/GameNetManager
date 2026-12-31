@@ -43,6 +43,23 @@ import java.time.LocalTime
 import java.util.Date
 import java.util.Locale
 
+//A zero statistics row for a day that has no row yet. Hand it to
+//StatisticDao.insertIgnore(), NEVER to insert(): insert() is REPLACE and would overwrite
+//a row another writer just created (that race could zero a freshly paid day).
+//ردیفِ صفرِ آمار برای روزی که هنوز ردیفی ندارد. آن را به insertIgnore بده، هرگز به
+//insert(): از REPLACE استفاده می‌کند و ردیفی را که نویسندهٔ دیگری تازه ساخته بازنویسی
+//می‌کند (همین race می‌توانست روزِ تازه‌پرداخت‌شده را صفر کند).
+private fun emptyStat(date: String) = StatisticItem(
+    date = date,
+    Pricereceived = 0L,
+    PriceWithPlayer = 0L,
+    PriceSpent = 0L,
+    PlayerCount = 0,
+    FactureCount = 0
+    //HoursPlayed and ClosedPrice take their own Kotlin defaults (0.0 and 0)
+    //HoursPlayed و ClosedPrice پیش‌فرض خودشان را می‌گیرند (0.0 و 0)
+)
+
 //Main Activity Presenter
 //پرزنتر اصلی MainActivity
 class Presenter : ContractPV.Presenter{
@@ -75,8 +92,6 @@ class HomePresenter :ContractPV.HomePresenter{
     var tableOperator :OperatorDao ?=null
     var tableFacture :FactureDao ?=null
     var tableWeekly :WeeklyDao ?=null
-
-    var TodaysStatistic :StatisticItem ?=null
 
     //Attach home fragment, store view context, arrange and calculate daily statistics, and send them to the view for display
     //وصل کردن فرگمنت خانه، ذخیرهٔ context نما، محاسبهٔ آمار روزانه و فرستادن آن به نما برای نمایش
@@ -230,14 +245,33 @@ class HomePresenter :ContractPV.HomePresenter{
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_weekly_not_closed), Toast.LENGTH_LONG).show()
         }
 
-        //If statistics for today are recorded, they will be stored in TodayStatistic, otherwise an empty data entry for today will be created in the table
-        //اگر آمار امروز قبلاً ثبت شده باشد در TodaysStatistic ذخیره می‌شود؛ وگرنه یک ردیف صفر برای امروز ساخته و insert می‌شود
-        TodaysStatistic = tableStatic!!.getStatisticByDate(SDF)
-            //First three zeros are the money columns (Long now), last two stay Int.
-            //سه صفر اول ستون‌های پولی‌اند (حالا Long)؛ دو تای آخر Int می‌مانند.
-            ?: StatisticItem(date = SDF, 0L, 0L, 0L, 0, 0).also {
-                tableStatic!!.insert(it)
-            }
+        //The day list for the horizontal RecyclerView: EVERY day of the last 30 days, today
+        //first, activity or not — a day with no data shows as a zero card instead of being
+        //skipped. A day that has no row yet gets a zero row IN THE DATABASE, written with
+        //insertIgnore (never insert(): insert() is REPLACE and would overwrite a row another
+        //writer just created — e.g. a payment from a moment ago). IGNORE leaves any existing
+        //row untouched, so at most one INSERT runs per never-active day and the rest are
+        //free no-ops. Opening Home itself writes nothing else: the old REPLACE zero-row here
+        //raced with PayFacture and could wipe a freshly paid day (silent data loss).
+        //فهرست روزها برای RecyclerView افقی: هر ۳۰ روز اخیر، امروز اول، فعال یا غیرفعال —
+        //روزِ بدون داده به‌جای حذف‌شدن، کارتِ صفر نشان داده می‌شود. روزی که هنوز ردیفی
+        //ندارد ردیفِ صفرِ خودش را در دیتابیس می‌گیرد که با insertIgnore نوشته می‌شود (نه
+        //insert(): از REPLACE استفاده می‌کند و ردیفی را که نویسندهٔ دیگری — مثلاً پرداختِ
+        //لحظه‌ای پیش — تازه ساخته بازنویسی می‌کند). IGNORE ردیفِ موجود را دست‌نخورده
+        //نگه می‌دارد، پس حداکثر یک INSERT برای هر روزِ همیشه‌بی‌فعالیت اجرا می‌شود و بقیه
+        //no-op ارزان‌اند. خودِ باز شدن Home هیچ نوشتن دیگری ندارد: ردیفِ صفرِ REPLACE
+        //قدیمی اینجا با PayFacture مسابقه می‌داد و می‌توانست روزِ تازه‌پرداخت‌شده را پاک کند.
+        val todayLd = LocalDate.now()
+        val firstDayLd = todayLd.minusDays(29)
+        val rowsByDate = tableStatic!!
+            .getStatisticsBetween(firstDayLd.toString(), SDF)
+            //yyyy-MM-dd sorts chronologically as plain text
+            //yyyy-MM-dd به‌صورت متن ساده مرتب‌ترین ترتیب تاریخی را می‌دهد
+            .associateBy { it.date }
+        val days = (0L..29L).map { offset ->
+            val date = todayLd.minusDays(offset).toString()
+            rowsByDate[date] ?: emptyStat(date).also { tableStatic!!.insertIgnore(it) }
+        }
 
         //Operators are shown from the LAST 7 DAYS of factures. CountPlayer is a lifetime total
         //(never reset), so its ever-growing value would mislead the display.
@@ -262,20 +296,22 @@ class HomePresenter :ContractPV.HomePresenter{
         //Locale.US نقطه و ارقام لاتین را نگه می‌دارد، همان‌طور که در فرمت PlayedTimeH همه‌جا استفاده می‌شود.
         val mostTimePlayed = byHours.map { String.format(Locale.US, "%.2f", it.Hours) }
 
-        View!!.Run(TodaysStatistic!!,popularOperators,mostCountPlayers,comfortableOperators,mostTimePlayed)
+        View!!.Run(days,popularOperators,mostCountPlayers,comfortableOperators,mostTimePlayed)
 
     }
 
-    //Receive and calculate the data needed for the revenue pie chart
-    //دریافت و محاسبهٔ داده‌های لازم برای نمودار دایره‌ای درآمد
-    override fun GetChart() {
+    //Build the revenue pie chart for ONE day and return it; the day-card adapter calls this
+    //for every page it binds (the old GetChart/SetChart pair only handled "today").
+    //ساخت نمودار دایره‌ای درآمد برای یک روز و برگرداندن آن؛ adapter کارتِ روز برای هر صفحه‌ای
+    //که bind می‌کند این را صدا می‌زند (جفت GetChart/SetChart قبلی فقط «امروز» را داشت).
+    override fun BuildChart(item: StatisticItem): PieData {
 
-        //Uses TodaysStatistic filled in OnAttach (no extra DB read here).
-        //از TodaysStatistic پرشده در OnAttach استفاده می‌کند (اینجا خواندن دیگری از DB نیست).
-        val TodaysIncome = TodaysStatistic!!.Pricereceived
-        var RegisteredCustomerIncome = TodaysStatistic!!.PriceWithPlayer
+        //No DB read: the row comes from the list OnAttach already loaded.
+        //خواندنی از DB نیست: ردیف از همان فهرستی می‌آید که OnAttach بار کرده است.
+        val TodaysIncome = item.Pricereceived
+        var RegisteredCustomerIncome = item.PriceWithPlayer
         var UnregisteredCustomerIncome = TodaysIncome - RegisteredCustomerIncome
-        var TodaysExpenses = TodaysStatistic!!.PriceSpent
+        var TodaysExpenses = item.PriceSpent
         val TodaysProfit = TodaysIncome - TodaysExpenses
         //Long to match the money columns; an Int here would overflow before the profit check.
         //Long تا با ستون‌های پولی یکی باشد؛ Int بودنش قبل از چک سود سرریز می‌کرد.
@@ -309,8 +345,8 @@ class HomePresenter :ContractPV.HomePresenter{
             //مبلغ زیان مرکز (قرمز)
             PieEntry(TodaysLoss.toFloat())
         )
-        //Label in the centre of the pie = today's profit.
-        //برچسب وسط نمودار = سود امروز.
+        //Label in the centre of the pie = that day's profit.
+        //برچسب وسط نمودار = سود همان روز.
         val dataSet = PieDataSet(entries, "$TodaysProfit")
         //Colours must stay in the same order as the entries above.
         //رنگ‌ها باید دقیقاً به ترتیب entryهای بالا بمانند.
@@ -324,7 +360,7 @@ class HomePresenter :ContractPV.HomePresenter{
         dataSet.setDrawValues(false)
         val data = PieData(dataSet)
 
-        View!!.SetChart(data)
+        return data
 
     }
 
@@ -338,8 +374,6 @@ class HomePresenter :ContractPV.HomePresenter{
         tableStatic = null
         tableOperator = null
         tableFacture = null
-
-        TodaysStatistic = null
 
     }
 
@@ -709,6 +743,24 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         tableFacture!!.insert(factureItem)
 
+        //A facture created ALREADY ENDED (end time typed in the dialog) is closed on the spot,
+        //so it must land in the day's statistics here — FinishTime will never run for it.
+        //Running factures (no end time, price 0) are skipped: FinishTime adds their hours and
+        //amount later, on the day they actually close.
+        //فاکتوری که هنگام ساخت تمام‌شده ثبت شده (زمان پایان در دیالوگ وارد شده) همان لحظه
+        //بسته می‌شود، پس باید همین‌جا وارد آمارِ آن روز شود — FinishTime هرگز برایش اجرا
+        //نمی‌شود. فاکتورهای «در حال اجرا» (بدون زمان پایان، قیمت صفر) رد می‌شوند: ساعت و
+        //مبلغِ آن‌ها را FinishTime در همان روزی که واقعاً بسته می‌شوند اضافه می‌کند.
+        if (!EndTime.isNullOrEmpty() && Price > 0) {
+            tableStatic!!.insertIgnore(emptyStat(SDF))
+            //Same 2-decimal hours as the facture row and the same truncated price, so the
+            //day total matches a hand sum over the visible factures.
+            //همان ساعتِ دو رقمِ اعشاری ردیف فاکتور و همان قیمتِ برش‌خورده، تا جمعِ روز با
+            //جمعِ دستیِ فاکتورهای دیده‌شده یکی درآید.
+            tableStatic!!.addHours(SDF, PlayedTimeS.toDoubleOrNull() ?: 0.0)
+            tableStatic!!.addClosedPrice(SDF, Price.toLong())
+        }
+
         //Clear the temporary lists storing the names of the customers of this facture
         //پاک کردن لیست‌های موقت نام مشتریان این فاکتور
         ClearPlayersList()
@@ -829,6 +881,29 @@ class FacturePresenter : ContractPV.FacturePresenter {
             Price = CalculatePrice.toInt(),
         )
         tableFacture!!.insert(updated)
+
+        //Close day (yyyy-MM-dd) — SDF above is only "HH:mm", so the statistics key needs its
+        //own value in the SAME format every other statistics writer uses.
+        //روزِ بستن (yyyy-MM-dd) — SDF بالا فقط «HH:mm» است، پس کلید آمار فرمتِ خودش را
+        //می‌خواهد: همان قالبی که همهٔ نویسنده‌های آمار استفاده می‌کنند.
+        val CloseDate = SimpleDateFormat("yyyy-MM-dd", Locale("en", "IR")).format(Date())
+
+        //Roll this closed session into the day's statistics: hours and the amount now owed
+        //(paid or not). Hours use the SAME 2-decimal value stored on the facture row, so the
+        //day total equals the sum a user would get by adding up the visible factures.
+        //افزودن این نشستِ بسته‌شده به آمارِ آن روز: ساعت و مبلغی که حالا طلب است (پرداخت‌شده
+        //یا نه). ساعت همان مقدارِ دو رقمِ اعشاری را می‌گیرد که روی ردیف فاکتور ذخیره شده،
+        //پس جمعِ روز برابر می‌شود با جمعِ دستیِ فاکتورهای دیده‌شده.
+        //insertIgnore (not insert/REPLACE) so a payment row created a moment ago survives;
+        //addHours/addClosedPrice are single atomic statements, so neither side can erase the
+        //other's numbers.
+        //insertIgnore (نه insert/REPLACE) تا ردیفِ پرداختی که لحظه‌ای پیش ساخته شد زنده بماند؛
+        //addHours و addClosedPrice هر کدام یک دستورِ اتمیک‌اند، پس هیچ‌کدام اعداد دیگری را
+        //نمی‌تواند پاک کند.
+        val ClosedHours = String.format(Locale.US, "%.2f", TotalPlayedTime).toDouble()
+        tableStatic!!.insertIgnore(emptyStat(CloseDate))
+        tableStatic!!.addHours(CloseDate, ClosedHours)
+        tableStatic!!.addClosedPrice(CloseDate, CalculatePrice.toInt().toLong())
 
         //Really written -> tell the view it may hide the finish button.
         //واقعاً نوشته شد → به نما بگو می‌تواند دکمهٔ پایان را مخفی کند.
@@ -1262,45 +1337,23 @@ class PayModelPresenter :ContractPV.PayModelPresenter {
 
             }
 
-            //First payment of the day -> create today's statistics row; otherwise add to it.
-            //اولین پرداخت امروز → ساخت ردیف آمار امروز؛ در غیر این صورت افزودن به ردیف موجود.
-            if( tableStatic!!.getStatisticByDate(Date) == null ){
-
-                val Static = StatisticItem(
-                    date = Date,
-                    //PayedPrice مقدار قدیمی شیء (معمولاً 0) است چون PayFacture روی یک copy اضافه کرده؛
-                    //مبلغ واقعی همین Price است
-                    //PayedPrice is the stale value of the object (usually 0) because PayFacture
-                    //works on a copy; the real amount is Price.
-                    Pricereceived = PayingFacture!!.Price.toLong(),
-                    PlayerCount = PayingFacture!!.PlayerCount,
-                    //NOTE: the TimePlayed column was removed (migration 24 -> 25); daily hours are summed
-                    //from factures on demand instead of being accumulated here with truncation.
-                    //نکته: ستون TimePlayed حذف شد (مهاجرت ۲۴ → ۲۵)؛ ساعت روز به‌جای انباشتِ برش‌خورده
-                    //در اینجا، در صورت نیاز از روی فاکتورها جمع می‌شود.
-                    PriceSpent = 0L,
-                    PriceWithPlayer = PriceWithplayer,
-                    FactureCount = 1
-                )
-                tableStatic!!.insert(Static)
-
-            }else{
-
-                //Add this payment to today's existing row (revenue, players, hours, invoices).
-                //افزودن این پرداخت به ردیف موجود امروز (درآمد، بازیکن، ساعت، فاکتور).
-                //Pricereceived is Long, so this sum can no longer wrap around into a
-                //negative income (143 factures of 15,000,000 already reach 2.145 billion).
-                //Pricereceived از نوع Long است و این جمع دیگر نمی‌تواند به درآمدِ منفی
-                //تبدیل شود (۱۴۳ فاکتور ۱۵ میلیونی به ۲.۱۴۵ میلیارد می‌رسند).
-                val Statistic = tableStatic!!.getStatisticByDate(Date)
-                val updatedStatistic = Statistic!!.copy(
-                    Pricereceived = Statistic.Pricereceived + PayingFacture!!.Price,
-                    PlayerCount = Statistic.PlayerCount + PayingFacture!!.PlayerCount,
-                    PriceWithPlayer = Statistic.PriceWithPlayer + PriceWithplayer,
-                    FactureCount = Statistic.FactureCount + 1
-                )
-                tableStatic!!.insert(updatedStatistic)
-            }
+            //Daily statistics: create the day's row ONLY if it is still missing, then add this
+            //payment in ONE atomic UPDATE. The old code read the row, copied it and wrote the
+            //whole thing back with REPLACE — so a facture closed between that read and that
+            //write (FinishTime / AddNewFacture now write HoursPlayed and ClosedPrice) would have
+            //been erased, and a zero row from Home could have erased THIS payment.
+            //آمار روزانه: ردیفِ روز فقط وقتی ساخته می‌شود که هنوز نباشد، سپس این پرداخت در
+            //یک UPDATEِ اتمیک اضافه می‌شود. کدِ قبلی ردیف را می‌خواند، کپی می‌کرد و با REPLACE
+            //کلش را برمی‌گرداند — پس فاکتوری که بین این خواندن و نوشتن بسته می‌شد (FinishTime
+            //و AddNewFacture حالا HoursPlayed و ClosedPrice را می‌نویسند) پاک می‌شد، و ردیفِ
+            //صفرِ Home هم می‌توانست همین پرداخت را پاک کند.
+            tableStatic!!.insertIgnore(emptyStat(Date))
+            tableStatic!!.addPayment(
+                date = Date,
+                received = PayingFacture!!.Price.toLong(),
+                withPlayer = PriceWithplayer,
+                visitors = PayingFacture!!.PlayerCount
+            )
 
         }
 
