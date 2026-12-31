@@ -57,9 +57,13 @@ interface ContractPV {
         //پاک کردن لیست موقت بازیکنان دیالوگ (بدون نوشتن در دیتابیس).
         fun ClearPlayersList()
 
-        //Stop a running invoice and compute its final cost.
-        //توقف فاکتور در حال اجرا و محاسبهٔ هزینهٔ نهایی.
-        suspend fun FinishTime(item:FactureItem)
+        //Stop a running invoice and compute its final cost. Returns true only when the
+        //row was REALLY closed; every refusal (bad time, missing rate, zero/too-high
+        //price) returns false so the view can keep its retry button.
+        //توقف فاکتور در حال اجرا و محاسبهٔ هزینهٔ نهایی. فقط وقتی true برمی‌گردد که
+        //ردیف واقعاً بسته شده باشد؛ هر ردی (ساعت خراب، نرخ ناموجود، قیمت صفر/بیش از حد)
+        //false برمی‌گرداند تا نما دکمهٔ تلاش مجدد را نگه دارد.
+        suspend fun FinishTime(item:FactureItem): Boolean
 
         //Pause a running invoice (time keeps counting? see implementation).
         //مکث فاکتور در حال اجرا (جزئیات در پیاده‌سازی).

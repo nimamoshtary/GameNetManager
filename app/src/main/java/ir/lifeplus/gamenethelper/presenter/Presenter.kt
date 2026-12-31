@@ -653,6 +653,22 @@ class FacturePresenter : ContractPV.FacturePresenter {
                 return false
             }
 
+            //Fail-closed, same rule as the weekly lock (weeklyNotClosed above): a
+            //finished facture must never be written with a zero price. A session under
+            //one minute (BetweenTimeCalculator keeps whole minutes, so 59s -> 0) or an
+            //operator rate stored as 0 would silently create a free invoice and drag
+            //the daily revenue down. Running factures are NOT affected: their price is
+            //legitimately 0 until FinishTime computes it.
+            //بسته‌شدن، همان قاعدهٔ قفل هفتگی (weeklyNotClosed بالا): فاکتورِ تمام‌شده
+            //نباید هرگز با قیمت صفر نوشته شود. نشستِ کمتر از یک دقیقه (BetweenTimeCalculator
+            //دقیقهٔ کامل نگه می‌دارد، پس ۵۹ ثانیه → ۰) یا نرخِ اپراتور که صفر ذخیره شده،
+            //بی‌صدا فاکتورِ رایگان می‌سازد و درآمد روز را پایین می‌کشد. فاکتورهای «در حال
+            //اجرا» شامل نمی‌شوند: قیمتِ آن‌ها تا FinishTime به‌طور طبیعی صفر است.
+            if (Price <= 0) {
+                Toast.makeText(viewd.root.context, viewd.root.context.getString(R.string.error_price_zero), Toast.LENGTH_SHORT).show()
+                return false
+            }
+
             //Check whether the customer is anonymous or a regular customer, and update their profile information
             //بررسی مشتری ناشناس یا ثابت و به‌روزرسانی پروفایل بازیکنان این فاکتور
             val CheckPlayerList = if(playersList.isNullOrEmpty()) null else playersList
@@ -660,7 +676,11 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
                 val NewPleyedTime = itemPlayer.PlayedTimeH.toDouble() + PlayedTimeS.toDouble()
                 val NEWPlayer = itemPlayer.copy(
-                    PlayedTimeH = NewPleyedTime.toString(),
+                    //2 decimals like the other writers (FinishTime/pause): raw toString()
+                    //could store 0.016666666666666666 and the player row showed it as-is.
+                    //دو رقم اعشار مثل نویسنده‌های دیگر (FinishTime/مکث): خودِ toString()
+                    //می‌توانست 0.016666666666666666 ذخیره کند و ردیف بازیکن همان را نشان دهد.
+                    PlayedTimeH = String.format(Locale.US,"%.2f", NewPleyedTime),
                     Attendance = false)
 
                 tablePlayer!!.insert(NEWPlayer)
@@ -706,7 +726,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
     //Apply the current time as the factor’s end time, change the factor’s status, and calculate the played time and the customer’s cost
     //ثبت زمان حالا به‌عنوان پایان فاکتور و محاسبهٔ ساعت بازی و هزینهٔ مشتری
     @TargetApi(Build.VERSION_CODES.N)
-    override suspend fun FinishTime(item: FactureItem) {
+    override suspend fun FinishTime(item: FactureItem): Boolean {
 
         //Now as "HH:mm" with english digits so LocalTime.parse() accepts it.
         //همین حالا با قالب «HH:mm» و ارقام انگلیسی تا LocalTime.parse() بپذیرد.
@@ -724,7 +744,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
         }
         if (!startTimeReadable) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_facture_time_unreadable), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
 
         //Elapsed minutes since start + hours already played = total hours (Double).
@@ -744,9 +764,25 @@ class FacturePresenter : ContractPV.FacturePresenter {
         val hourlyRate = CostCalculatorByOperator(item.Operator, item.PlayerCount)
         if (hourlyRate == null) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_operator_price_missing), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
         val CalculatePrice = TotalPlayedTime * hourlyRate.toDouble()
+
+        //Fail-closed, same rule as the weekly lock (weeklyNotClosed above): closing
+        //must never overwrite the facture's price with 0. A session under one minute,
+        //an operator rate stored as 0, or a broken old PlayedTimeH ("NaN" parses to
+        //NaN and becomes 0 through toInt(), which the cap check cannot see) would zero
+        //the price without a word - and the daily revenue with it. The row just stays
+        //open, exactly like a missing operator rate does below.
+        //بسته‌شدن، همان قاعدهٔ قفل هفتگی (weeklyNotClosed بالا): بستن نباید قیمت فاکتور
+        //را بی‌صدا با ۰ جایگزین کند. نشستِ کمتر از یک دقیقه، نرخِ صفرِ اپراتور یا
+        //PlayedTimeH خراب («NaN» به NaN تبدیل می‌شود و از طریق toInt() صفر می‌شود و
+        //چکِ سقف آن را نمی‌بیند) قیمت را بدون هیچ حرفی صفر می‌کنند - و درآمد روز را هم
+        //همراهش. ردیف فقط باز می‌ماند، درست مثل نبودِ قیمتِ اپراتورِ پایین.
+        if (!CalculatePrice.isFinite() || CalculatePrice <= 0.0) {
+            Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_price_zero), Toast.LENGTH_SHORT).show()
+            return false
+        }
 
         //Same 15-million cap as AddNewFacture, checked before the player list and the
         //facture row are touched: an absurd duration or a mistyped rate must not be saved.
@@ -754,7 +790,7 @@ class FacturePresenter : ContractPV.FacturePresenter {
         //فاکتور: مدتِ غیرمعقول یا نرخِ اشتباه نباید ذخیره شود.
         if (CalculatePrice > BackupManager.MAX_FACTURE_PRICE) {
             Toast.makeText(Views!!.context, Views!!.context.getString(R.string.error_price_too_high), Toast.LENGTH_SHORT).show()
-            return
+            return false
         }
 
         //Convert the formatted string of player names into a list, add to their played hours in the center, and change their status to offline
@@ -781,12 +817,22 @@ class FacturePresenter : ContractPV.FacturePresenter {
 
         //Save the closed facture (insert with REPLACE updates the row by primary key).
         //ذخیرهٔ فاکتور بسته‌شده (insert با REPLACE بر اساس کلید اصلی ردیف را به‌روز می‌کند).
+        //2 decimals like EVERY other writer (AddNewFacture, player update, pause): raw
+        //toString() used to store 0.016666666666666666 for one minute, which the facture
+        //row showed as-is and the operator/weekly sums carried around as garbage digits.
+        //دو رقم اعشار مثل همهٔ نویسنده‌های دیگر (AddNewFacture، به‌روزرسانی بازیکن، مکث):
+        //خودِ toString() برای یک دقیقه 0.016666666666666666 ذخیره می‌کرد که ردیف فاکتور
+        //همان‌طور نشانش می‌داد و جمع‌های اپراتور/هفتگی این ارقام زائد را حمل می‌کردند.
         val updated = item.copy(
             EndTime = SDF.toString(),
-            PlayedTimeH = TotalPlayedTime.toString(),
+            PlayedTimeH = String.format(Locale.US,"%.2f", TotalPlayedTime),
             Price = CalculatePrice.toInt(),
         )
         tableFacture!!.insert(updated)
+
+        //Really written -> tell the view it may hide the finish button.
+        //واقعاً نوشته شد → به نما بگو می‌تواند دکمهٔ پایان را مخفی کند.
+        return true
 
     }
 

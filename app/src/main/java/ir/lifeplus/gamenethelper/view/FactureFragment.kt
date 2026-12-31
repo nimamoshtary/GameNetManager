@@ -287,7 +287,12 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
             txtOnePlayer.text = firstPlayer
             txtStartTime.text = item.StartTime
             txtEndTime.text = (item.EndTime ?: "").ifEmpty { " - " }
-            txtPlayedTimeM.text = item.PlayedTimeH
+            //2 decimals like the operator list on Home; old rows may still hold a raw
+            //double (e.g. 0.016666666666666666 written by FinishTime before the fix).
+            //دو رقم اعشار مثل فهرست اپراتورهای Home؛ ردیف‌های قدیمی ممکن است هنوز عددِ
+            //خام داشته باشند (مثلاً 0.016666666666666666 که FinishTime قبل از اصلاح می‌نوشت).
+            txtPlayedTimeM.text = item.PlayedTimeH.toDoubleOrNull()
+                ?.let { String.format(Locale.US, "%.2f", it) } ?: item.PlayedTimeH
             txtPlayerCount.text = item.PlayerCount.toString()
             txtPlayers.text = item.Players
             txtPrice.text = item.Price.toString()
@@ -302,13 +307,25 @@ class FactureFragment : Fragment() , ContractPV.FactureView {
             btnFinish.visibility = if(isFinished) {View.INVISIBLE} else { if(isPaused) { View.INVISIBLE } else { View.VISIBLE} }
             btnFinish.setOnClickListener {
 
-                //DB write -> coroutine; the button hides immediately for instant feedback.
-                //نوشتن در DB → coroutine؛ دکمه بلافاصله مخفی می‌شود تا بازخورد فوری بدهد.
+                //Disable while writing so a second tap cannot run FinishTime twice
+                //(player hours would be added twice). The button becomes GONE ONLY when
+                //FinishTime really closed the row; a refused close (unreadable time,
+                //missing rate, zero/too-high price) re-enables it so the user can fix
+                //the input and retry instead of losing the button until the tab reopens.
+                //هنگام نوشتن غیرفعال می‌شود تا لمس دوم FinishTime را دوباره اجرا نکند
+                //(ساعت بازیکنان دو بار جمع می‌شود). دکمه فقط وقتی GONE می‌شود که
+                //FinishTime واقعاً ردیف را بسته باشد؛ بستنِ رد‌شده (ساعت خراب، نرخ
+                //ناموجود، قیمت صفر یا بیش از حد) دوباره فعالش می‌کند تا کاربر ورودی را
+                //درست کند و دوباره تلاش کند، نه اینکه دکمه را تا باز شدن تب از دست بدهد.
+                btnFinish.isEnabled = false
                 viewLifecycleOwner.lifecycleScope.launch {
-                    presenter.FinishTime(item)
+                    val closed = presenter.FinishTime(item)
+                    if (closed) {
+                        btnFinish.visibility = View.GONE
+                    } else {
+                        btnFinish.isEnabled = true
+                    }
                 }
-
-                btnFinish.visibility = View.GONE
 
             }
 

@@ -31,6 +31,7 @@ import ir.lifeplus.gamenethelper.databinding.FragmentPlayerBinding
 import ir.lifeplus.gamenethelper.model.PlayerItem
 import ir.lifeplus.gamenethelper.presenter.PlayerPresenter
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 
 //Fragment connected to the fragment_player.xml layout.
@@ -136,7 +137,12 @@ class PlayerFragment : Fragment() , ContractPV.PlayerView{
             layoutId = R.layout.item_player,
             bind = { view, item ->
                 view.findViewById<TextView>(R.id.txt_PlayerName).text = item.Name
-                view.findViewById<TextView>(R.id.txt_PlayedTime).text = item.PlayedTimeH
+                //2 decimals like the operator list on Home; old rows may still hold a raw
+                //double (e.g. 0.016666666666666666 written before the fix).
+                //دو رقم اعشار مثل فهرست اپراتورهای Home؛ ردیف‌های قدیمی ممکن است هنوز
+                //عددِ خام داشته باشند (مثلاً 0.016666666666666666 قبل از اصلاح).
+                view.findViewById<TextView>(R.id.txt_PlayedTime).text = item.PlayedTimeH.toDoubleOrNull()
+                    ?.let { String.format(Locale.US, "%.2f", it) } ?: item.PlayedTimeH
                 view.findViewById<TextView>(R.id.txt_PayedPrice).text = item.PayedPrice.toString()
                 // در نسخه ی 1.0.3 در صورت بودن پلیر در مرکز، آیتم آن به حالت آنلاین تغییر خواهد کرد
                 // In version 1.0.3 an item will switch to "online" when the player is at the center.

@@ -189,6 +189,7 @@
 
     <!--    پیام‌های خطای ثبت فاکتور-->
     <string name="error_price_too_high">مبلغ فاکتور بیش از حد مجاز است؛ ثبت نشد</string>
+    <string name="error_price_zero">قیمت فاکتور صفر محاسبه شد؛ ثبت نشد — مدت بازی و نرخ اپراتور را بررسی کنید</string>
     <string name="error_player_count_range">تعداد بازیکن باید بین %1$d تا %2$d باشد</string>
     <string name="error_time_invalid">ساعت واردشده معتبر نیست (مثال: ۱۴:۳۰)؛ ثبت نشد</string>
     <string name="error_paused_time_invalid">دقیقهٔ مکث معتبر نیست؛ ثبت نشد</string>
